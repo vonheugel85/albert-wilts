@@ -325,8 +325,17 @@ export async function grafikenZu(woche) {
 }
 export const stand = (woche) => createHash('sha256').update(JSON.stringify(woche)).digest('hex').slice(0, 16);
 
+// DOS-Zeitstempel fuer ZIP. ZIP kennt keine Zeitzone, Entpacker lesen die Zeit als Ortszeit,
+// deshalb Berliner Zeit (der Server laeuft in UTC). Ohne Stempel zeigen Finder und Co. 1980.
+function dosZeit(jetzt) {
+  const t = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' })
+    .formatToParts(jetzt).map((x) => [x.type, Number(x.value)]));
+  return { zeit: (t.hour << 11) | (t.minute << 5) | (t.second >> 1), datum: ((t.year - 1980) << 9) | (t.month << 5) | t.day };
+}
+
 /** ZIP ohne Kompression (PNG ist schon komprimiert). dateien: [{name, daten: Buffer}] */
-export function zip(dateien) {
+export function zip(dateien, jetzt = new Date()) {
+  const { zeit, datum } = dosZeit(jetzt);
   const lokal = [], zentral = [];
   let versatz = 0;
   for (const { name, daten } of dateien) {
@@ -334,9 +343,11 @@ export function zip(dateien) {
     const crc = crc32(daten);
     const kopf = Buffer.alloc(30);
     kopf.writeUInt32LE(0x04034b50, 0); kopf.writeUInt16LE(20, 4); kopf.writeUInt16LE(0x0800, 6);
+    kopf.writeUInt16LE(zeit, 10); kopf.writeUInt16LE(datum, 12);
     kopf.writeUInt32LE(crc, 14); kopf.writeUInt32LE(daten.length, 18); kopf.writeUInt32LE(daten.length, 22); kopf.writeUInt16LE(n.length, 26);
     const z = Buffer.alloc(46);
     z.writeUInt32LE(0x02014b50, 0); z.writeUInt16LE(20, 4); z.writeUInt16LE(20, 6); z.writeUInt16LE(0x0800, 8);
+    z.writeUInt16LE(zeit, 12); z.writeUInt16LE(datum, 14);
     z.writeUInt32LE(crc, 16); z.writeUInt32LE(daten.length, 20); z.writeUInt32LE(daten.length, 24); z.writeUInt16LE(n.length, 28); z.writeUInt32LE(versatz, 42);
     lokal.push(kopf, n, daten); zentral.push(z, n);
     versatz += 30 + n.length + daten.length;
