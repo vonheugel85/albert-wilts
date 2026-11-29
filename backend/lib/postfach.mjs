@@ -1,7 +1,8 @@
-// Holt Angebotsblaetter aus dem Postfach (IMAP).
+// Holt Angebotsblaetter aus einem Postfach (IMAP). Derzeit NICHT genutzt: seit 29.11.2026
+// schickt Fruity Notes die Blaetter an /eingang (server.mjs). Bleibt als Ausweichweg, falls
+// Fruity ausfaellt; aktiv nur, wenn IMAP_HOST, IMAP_USER und IMAP_PASS gesetzt sind.
 //
-// Das Postfach ist nur fuer diesen Zweck da (angebote@albert-wilts.de); Manuels Gmail leitet
-// per Filter die Mails von Albert Wilts mit Betreff "Angebote" dorthin weiter. Jede ungelesene
+// Gedacht fuer ein Postfach nur fuer diesen Zweck, in das die Angebotsmails weitergeleitet werden. Jede ungelesene
 // Mail im Posteingang wird angesehen, Docx-Anhaenge werden an `verarbeiteBlatt` gegeben.
 // Danach wird die Mail als gelesen markiert und nach "Verarbeitet" verschoben, damit sie
 // beim naechsten Abruf nicht noch einmal kommt. Absender wird nicht gefiltert: wer die

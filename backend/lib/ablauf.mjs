@@ -1,5 +1,6 @@
 // Ablauf eines Entwurfs: Blatt annehmen, auslesen, bearbeiten, freigeben, live pruefen.
 // Statusbedeutungen: lib/speicher.mjs.
+import { createHash } from 'node:crypto';
 import { docxText } from './docx-text.mjs';
 import { erkenneBlatt } from './blatt.mjs';
 import { liesWoche } from './auslesen.mjs';
@@ -17,15 +18,18 @@ const FREIGEBBAR = new Set(['bereit', 'wartet', 'nicht_live', 'live', 'freigegeb
  * Mehrere Blaetter (eine Mail, ein Upload) annehmen und jede betroffene Woche genau einmal
  * auslesen. Kommen Laden- und Marktblatt zusammen, gibt es so einen Claude-Aufruf statt zwei.
  */
-export async function nimmBlaetterAuf(blaetter) {
+export async function nimmBlaetterAuf(blaetter, { imHintergrund = false } = {}) {
   const ergebnisse = [];
   const wochen = new Set();
   for (const b of blaetter) {
     const r = await nimmBlattAuf(b, { auslesen: false });
     ergebnisse.push({ dateiname: b.dateiname, ...r });
-    if (r.ok) wochen.add(r.freitag);
+    if (r.ok && !r.doppelt) wochen.add(r.freitag);
   }
-  for (const freitag of wochen) await lies(ladeEntwurf(freitag));
+  // imHintergrund: Aufrufer (Fruity) bekommt die Zuordnung sofort, das Auslesen dauert eine Minute
+  const auslesen = async () => { for (const freitag of wochen) await lies(ladeEntwurf(freitag)); };
+  if (imHintergrund) auslesen().catch((e) => console.error('[auslesen]', e));
+  else await auslesen();
   return ergebnisse;
 }
 
@@ -44,8 +48,11 @@ export async function nimmBlattAuf({ dateiname, buffer, herkunft }, { auslesen =
     return { ok: false, grund: blatt.grund };
   }
   const e = ladeEntwurf(blatt.freitag) ?? { freitag: blatt.freitag, blaetter: {}, status: 'wartet', verlauf: [] };
+  // Gleiches Blatt noch einmal (Fruity schickt erneut, doppelter Upload): nichts tun, kein neuer Claude-Aufruf
+  const hash = createHash('sha256').update(buffer).digest('hex');
+  if (e.blaetter[blatt.art]?.hash === hash) return { ok: true, freitag: e.freitag, art: blatt.art, doppelt: true };
   const vorher = e.status;
-  e.blaetter[blatt.art] = { dateiname, datei: legeBlattAb(blatt.freitag, blatt.art, buffer), text, eingang: new Date().toISOString(), herkunft };
+  e.blaetter[blatt.art] = { dateiname, datei: legeBlattAb(blatt.freitag, blatt.art, buffer), hash, text, eingang: new Date().toISOString(), herkunft };
   verlauf(e, `${blatt.art === 'laden' ? 'Ladenblatt' : 'Wochenmarktblatt'} eingegangen (${herkunft}, ${dateiname})`);
   if (vorher === 'live' || vorher === 'freigegeben') verlauf(e, 'Achtung: Die Woche war schon freigegeben, das neue Blatt braucht eine neue Freigabe.');
   speichereEntwurf(e);

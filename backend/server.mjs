@@ -10,7 +10,8 @@
 //   GITHUB_TOKEN       Pflicht, Contents read/write auf vonheugel85/albert-wilts
 //   GITHUB_REPO, GITHUB_BRANCH   Default vonheugel85/albert-wilts, main
 //   GITHUB_TROCKEN=1   nichts nach GitHub schreiben (Test)
-//   IMAP_HOST, IMAP_USER, IMAP_PASS, IMAP_PORT (993)   Postfach; ohne sie nur Upload
+//   EINGANG_TOKEN      Pflicht fuer /eingang (Fruity Notes schickt die Blaetter), mindestens 24 Zeichen
+//   IMAP_HOST, IMAP_USER, IMAP_PASS, IMAP_PORT (993)   optionaler Postfach-Abruf, derzeit nicht genutzt
 //   POLL_MINUTEN       Abrufabstand, Default 15
 //   BREVO_API_KEY, MELDUNG_AN, MELDUNG_VON   Mails an Manuel; ohne sie nur Log
 //   PUBLIC_URL         z. B. https://backend.albert-wilts.de (Links in Mails, Origin-Pruefung)
@@ -82,9 +83,38 @@ async function formular(req) {
   return r.formData();
 }
 
+// ── Eingang fuer Fruity Notes ──────────────────────────────────────────────
+// Vertrag (auch in fruity-notes und in der Systemkarte festhalten):
+//   POST /eingang, Header "Authorization: Bearer <EINGANG_TOKEN>", multipart/form-data
+//   Felder: blatt (eine oder mehrere .docx, je hoechstens 10 MB), betreff, mail_id (optional)
+//   Antwort 200 JSON { ergebnisse: [{ dateiname, ok, art, freitag, doppelt?, grund? }] }
+//   Das Auslesen laeuft danach im Hintergrund; das Ergebnis meldet das Backend per Mail.
+//   Gleiches Blatt erneut: ok mit doppelt: true, kein neuer Ausleselauf. Erneut senden ist also sicher.
+//   401 falscher Token, 400 kein Docx, 503 EINGANG_TOKEN nicht gesetzt.
+async function eingang(req, res) {
+  const json = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(obj)); };
+  if (req.method !== 'POST') return json(405, { fehler: 'Nur POST' });
+  const token = process.env.EINGANG_TOKEN;
+  if (!token || token.length < 24) return json(503, { fehler: 'EINGANG_TOKEN nicht gesetzt' });
+  const m = /^Bearer (.+)$/.exec(req.headers.authorization ?? '');
+  if (!m || !timingSafeEqual(hash(m[1]), hash(token))) return json(401, { fehler: 'Token falsch' });
+  const f = await formular(req);
+  const betreff = String(f.get('betreff') ?? '');
+  const mailId = String(f.get('mail_id') ?? '');
+  const dateien = f.getAll('blatt').filter((d) => typeof d === 'object' && /\.docx$/i.test(d.name) && d.size > 0 && d.size <= 10 * 1024 * 1024);
+  if (!dateien.length) return json(400, { fehler: 'Kein Docx-Blatt im Feld "blatt"' });
+  const blaetter = [];
+  for (const d of dateien.slice(0, 4)) {
+    blaetter.push({ dateiname: d.name, buffer: Buffer.from(await d.arrayBuffer()), herkunft: `Fruity${mailId ? ` Mail ${mailId}` : ''}${betreff ? ` "${betreff}"` : ''}` });
+  }
+  const ergebnisse = await nimmBlaetterAuf(blaetter, { imHintergrund: true });
+  return json(200, { ergebnisse: ergebnisse.map(({ dateiname, ok, art, freitag, doppelt, grund }) => ({ dateiname, ok, art, freitag, doppelt, grund })) });
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/gesund') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
+  if (url.pathname === '/eingang') return eingang(req, res);
 
   const a = angemeldet(req);
   if (!a.ok) {
