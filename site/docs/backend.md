@@ -34,6 +34,19 @@ zu zwölf Minuten, ob die Woche auf `/aktuelle-angebote/` steht.
   Freigabe auch das Backend neu startet. Nach Änderungen am Backend-Code per
   API deployen (wie in `deploy.md`, mit der UUID der Backend-App).
 
+## Übergang bis zum DNS-Eintrag (seit 29.11.2026)
+
+`backend.albert-wilts.de` zeigt noch per Wildcard auf den alten Webspace. Bis JCC
+den A-Eintrag auf 178.104.134.190 setzt, läuft alles über die sslip.io-Adresse
+der Coolify-App (`https://f3qca8tmwb1bbs6eirrsy307.178.104.134.190.sslip.io`):
+sie hängt als zweite Domain an der App, `PUBLIC_URL` zeigt darauf (Links in den
+Mails, Herkunftsprüfung), und in Fruity steht sie in `data/angebotsblaetter.aktiv`.
+
+Nach der DNS-Umstellung, wenn `https://backend.albert-wilts.de/gesund` mit
+gültigem Zertifikat antwortet: Markerdatei in Fruity leeren (nicht löschen, sonst
+ist die Übergabe aus), `PUBLIC_URL` zurück auf `https://backend.albert-wilts.de`,
+Backend neu deployen, sslip-Domain aus der App nehmen.
+
 ## Zugänge
 
 Passwort der Anmeldung und Eingang-Token stehen in `env.local`
