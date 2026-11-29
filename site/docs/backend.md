@@ -1,0 +1,41 @@
+# Backend: Wochenangebote aus den Angebotsblättern
+
+Stand: 2026-11-29. Entscheidungen und Begründungen. Verfahrensdetails stehen
+als Kommentar am Code in `backend/` (Kopf jeder Datei).
+
+## Was es tut
+
+Die wöchentlichen Angebotsblätter (zwei Docx: Laden, Wochenmarkt) gehen als
+Entwurf ins Backend, Claude liest sie aus, eine feste Prüfung kontrolliert das
+Ergebnis, Manuel gibt auf backend.albert-wilts.de frei. Die Freigabe schreibt
+`site/src/data/angebote-wochen.js` per GitHub-API, der vorhandene Webhook baut
+und veröffentlicht die Website (siehe `deploy.md`). Danach prüft das Backend bis
+zu zwölf Minuten, ob die Woche auf `/aktuelle-angebote/` steht.
+
+## Entscheidungen
+
+- **Freigabe von Hand, nicht vollautomatisch.** Preise und Zeiträume sind durch
+  die Prüfung abgesichert: jeder Preis muss wörtlich auf dem Blatt des
+  jeweiligen Orts stehen. Die Texte formuliert das Modell aber teils frei. Nach
+  einigen Wochen ohne Korrektur kann die Freigabe automatisch werden.
+- **Quelle ist Fruity Notes, Fruity schiebt.** Die Blätter kommen per Mail und
+  landen in Fruity. Fruity hat keinen öffentlichen Endpunkt, also holt das
+  Backend nicht ab, sondern Fruity schickt an `POST /eingang` (Vertrag am Code,
+  Funktion `eingang` in `backend/server.mjs`, und in der Systemkarte). Der
+  IMAP-Abruf im Backend bleibt als ungenutzter Ausweichweg.
+- **Eigene Datendatei `angebote-wochen.js`.** Das Backend schreibt nur sie,
+  Kommentare und feste Teile bleiben in `angebote.js`. Schlüssel ohne
+  Anführungszeichen, weil der Preflight Textfelder nur als `titel: "..."` erkennt.
+- **Zuordnung ohne Modell.** Laden oder Markt und die Woche (über den Freitag)
+  werden am Text erkannt. Blätter, die nicht passen (Weihnachtsverkauf als PDF),
+  werden gemeldet und von Hand eingetragen.
+- **Eigene Coolify-App, Deploy nur manuell.** `albert-wilts-backend`, Base
+  Directory `/backend`, Volume `/data`. Kein Webhook-Secret, damit nicht jede
+  Freigabe auch das Backend neu startet. Nach Änderungen am Backend-Code per
+  API deployen (wie in `deploy.md`, mit der UUID der Backend-App).
+
+## Zugänge
+
+Passwort der Anmeldung und Eingang-Token stehen in `env.local`
+(`AW_BACKEND_PASSWORT`, `AW_BACKEND_EINGANG_TOKEN`) und als Variablen an der
+Coolify-App. Der Benutzername ist beliebig.
