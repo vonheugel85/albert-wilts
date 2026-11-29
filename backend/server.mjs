@@ -1,8 +1,8 @@
 // backend.albert-wilts.de: Wochenangebote aus dem Postfach auslesen, pruefen, freigeben.
 //
-// Nur fuer Manuel. Schutz per HTTP-Basic-Auth (Passwort BACKEND_PASSWORT, Benutzername egal),
-// Fehlversuche je IP begrenzt. POST-Anfragen nur mit passendem Origin, sonst koennte eine fremde
-// Seite mit den gespeicherten Basic-Auth-Daten des Browsers eine Freigabe ausloesen.
+// Nur fuer Manuel. Anmeldung per Formular (/anmelden, Passwort BACKEND_PASSWORT) mit signiertem
+// Sitzungs-Cookie, Details in lib/anmeldung.mjs. Fehlversuche je IP begrenzt. POST-Anfragen nur
+// mit passendem Origin (zusaetzlich zu SameSite=Strict), damit keine fremde Seite eine Freigabe ausloest.
 //
 // Umgebungsvariablen:
 //   BACKEND_PASSWORT   Pflicht
@@ -20,8 +20,10 @@
 //   PORT               Default 8080
 import http from 'node:http';
 import { timingSafeEqual, createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { passwortStimmt, neueSitzung, sitzungLoeschen, sitzungGueltig, basicGueltig, sicheresZiel } from './lib/anmeldung.mjs';
 import { alleEntwuerfe, ladeEntwurf } from './lib/speicher.mjs';
-import { uebersicht, entwurfSeite, wocheAusFormular } from './lib/seiten.mjs';
+import { uebersicht, entwurfSeite, wocheAusFormular, anmeldeSeite } from './lib/seiten.mjs';
 import { nimmBlaetterAuf, lies, bearbeite, gibFrei, verwirf, pruefeLive } from './lib/ablauf.mjs';
 import { holePostfach, postfachKonfiguriert } from './lib/postfach.mjs';
 import { melde } from './lib/melden.mjs';
@@ -38,16 +40,26 @@ if (!PASSWORT || PASSWORT.length < 12) {
 // ── Anmeldung ──────────────────────────────────────────────────────────────
 const hash = (s) => createHash('sha256').update(s).digest();
 const fehlversuche = new Map(); // ip -> [zeitstempel]
-function angemeldet(req) {
-  const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() ?? req.socket.remoteAddress;
-  const jetzt = Date.now();
-  const liste = (fehlversuche.get(ip) ?? []).filter((t) => jetzt - t < 15 * 60_000);
-  if (liste.length >= 10) return { ok: false, gesperrt: true };
-  const m = /^Basic (.+)$/.exec(req.headers.authorization ?? '');
-  const pw = m ? Buffer.from(m[1], 'base64').toString('utf8').split(':').slice(1).join(':') : '';
-  if (m && timingSafeEqual(hash(pw), hash(PASSWORT))) return { ok: true };
-  if (m) { liste.push(jetzt); fehlversuche.set(ip, liste); }
-  return { ok: false };
+const clientIp = (req) => req.headers['x-forwarded-for']?.split(',')[0].trim() ?? req.socket.remoteAddress;
+function gesperrt(ip) {
+  const liste = (fehlversuche.get(ip) ?? []).filter((t) => Date.now() - t < 15 * 60_000);
+  fehlversuche.set(ip, liste);
+  return liste.length >= 10;
+}
+const fehlversuch = (ip) => fehlversuche.get(ip).push(Date.now());
+const angemeldet = (req) => sitzungGueltig(req, PASSWORT) || basicGueltig(req, PASSWORT);
+
+// Schriften und Logo fuer Anmeldeseite und Kopf, ohne Anmeldung abrufbar
+const OEFFENTLICH = new URL('./oeffentlich/', import.meta.url);
+const TYPEN = { '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+async function oeffentlich(res, pfad) {
+  const name = pfad.slice('/oeffentlich/'.length);
+  if (!/^(fonts|logo)\/[\w.-]+\.(woff2|svg)$/.test(name)) { res.writeHead(404); return res.end(); }
+  try {
+    const inhalt = await readFile(new URL(name, OEFFENTLICH));
+    res.writeHead(200, { 'Content-Type': TYPEN[name.slice(name.lastIndexOf('.'))], 'Cache-Control': 'public, max-age=86400' });
+    res.end(inhalt);
+  } catch { res.writeHead(404); res.end(); }
 }
 
 function originOk(req) {
@@ -115,11 +127,35 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/gesund') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
   if (url.pathname === '/eingang') return eingang(req, res);
+  if (url.pathname.startsWith('/oeffentlich/')) return oeffentlich(res, url.pathname);
 
-  const a = angemeldet(req);
-  if (!a.ok) {
-    res.writeHead(a.gesperrt ? 429 : 401, a.gesperrt ? { 'Content-Type': 'text/plain; charset=utf-8' } : { 'WWW-Authenticate': 'Basic realm="Albert Wilts Backend", charset="UTF-8"' });
-    return res.end(a.gesperrt ? 'Zu viele Fehlversuche, 15 Minuten warten.' : 'Anmeldung erforderlich');
+  // Anmeldung
+  if (url.pathname === '/anmelden') {
+    if (req.method === 'GET') {
+      if (angemeldet(req)) return weiter(res, sicheresZiel(url.searchParams.get('weiter')));
+      return html(res, 200, anmeldeSeite({ weiter: sicheresZiel(url.searchParams.get('weiter')), meldung: url.searchParams.get('m') }));
+    }
+    if (req.method === 'POST') {
+      const ip = clientIp(req);
+      if (!originOk(req)) return html(res, 403, 'Herkunft der Anfrage passt nicht zu PUBLIC_URL');
+      if (gesperrt(ip)) return html(res, 429, anmeldeSeite({ weiter: '/', meldung: 'Zu viele Fehlversuche. Bitte 15 Minuten warten.' }));
+      const f = await formular(req);
+      const ziel = sicheresZiel(String(f.get('weiter') ?? '/'));
+      if (!passwortStimmt(f.get('passwort'), PASSWORT)) {
+        fehlversuch(ip);
+        return html(res, 401, anmeldeSeite({ weiter: ziel, meldung: 'Das Passwort stimmt nicht.' }));
+      }
+      res.writeHead(303, { Location: ziel, 'Set-Cookie': neueSitzung(PASSWORT, PUBLIC_URL) });
+      return res.end();
+    }
+  }
+  if (url.pathname === '/abmelden' && req.method === 'POST') {
+    res.writeHead(303, { Location: '/anmelden', 'Set-Cookie': sitzungLoeschen(PUBLIC_URL) });
+    return res.end();
+  }
+  if (!angemeldet(req)) {
+    if (req.method === 'GET') return weiter(res, `/anmelden?weiter=${encodeURIComponent(url.pathname + url.search)}`);
+    return html(res, 401, 'Anmeldung erforderlich');
   }
   const m = url.searchParams.get('m');
 

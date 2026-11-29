@@ -18,37 +18,92 @@ const badge = (s) => {
 };
 const datum = (iso) => iso ? new Date(iso).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'short' }) : '';
 
+// Erscheinungsbild wie albert-wilts.de (site/src/styles/global.css): Caladea fuer Ueberschriften,
+// IBM Plex Sans fuer Text, Gruen #4F7146, Orange #EF7F1A fuer Hauptaktionen, Creme #F7F4E5.
+// Schriften und Logo liegen als Kopie unter backend/oeffentlich/ (eigene Coolify-App, kein Zugriff auf site/).
+const STIL = `
+@font-face{font-family:'Caladea';font-weight:400;font-display:swap;src:url('/oeffentlich/fonts/caladea-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Caladea';font-weight:700;font-display:swap;src:url('/oeffentlich/fonts/caladea-latin-700-normal.woff2') format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-weight:400;font-display:swap;src:url('/oeffentlich/fonts/ibm-plex-sans-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-weight:700;font-display:swap;src:url('/oeffentlich/fonts/ibm-plex-sans-latin-700-normal.woff2') format('woff2')}
+:root{--gruen:#4F7146;--gruen-dunkel:#3D5A36;--orange:#EF7F1A;--orange-dunkel:#d9700f;--creme:#F7F4E5;--creme-rand:#E8E2CB;
+--text:#555555;--ueberschrift:#3B3C42;--leise:#7F7F7F;--rand:#E5E5E5;--flaeche:#F8F8F8;
+--sans:'IBM Plex Sans',Arial,Helvetica,sans-serif;--display:'Caladea',Cambria,Georgia,serif}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.6 var(--sans);color:var(--text);background:var(--flaeche)}
+a{color:var(--gruen)}
+h1,h2,h3{font-family:var(--display);color:var(--ueberschrift);font-weight:700}
+h1{font-size:30px;line-height:1.25;margin:8px 0 6px}h2{font-size:22px;margin:28px 0 10px}
+.kopf{background:#fff;border-bottom:1px solid var(--rand)}
+.kopf-innen{max-width:1180px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:16px}
+.kopf img{display:block;height:56px;width:auto}
+.kopf .titel{font-family:var(--display);font-size:20px;color:var(--gruen);text-decoration:none;margin-right:auto}
+.kopf form{margin:0}
+.leiste{height:4px;background:var(--gruen)}
+main{max-width:1180px;margin:0 auto;padding:20px}
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:13px;font-weight:700}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--rand)}
+td,th{padding:10px 12px;border-bottom:1px solid var(--rand);text-align:left;vertical-align:top}
+th{font-size:14px;color:var(--leise);font-weight:400}
+.box{background:#fff;border:1px solid var(--rand);border-radius:6px;padding:14px 18px;margin:14px 0}
+.fehler li{color:#9b1c1c}.hinweise li{color:#7a5a00}
+.raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.kachel{background:#fff;border:1px solid var(--rand);border-radius:6px;padding:14px}
+.kachel.mittag{border-color:var(--orange);background:#fff8f0}
+.kachel .vorschau h3{margin:0 0 2px;font-size:20px}
+.kachel .preis{color:var(--orange);font-weight:700;font-size:22px;font-family:var(--display)}
+.kachel .kat{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--gruen)}
+.ort{display:inline-block;font-size:12px;background:var(--creme);border:1px solid var(--creme-rand);border-radius:10px;padding:0 8px;margin-right:4px}
+.quelle{font-size:12px;color:var(--leise);font-family:ui-monospace,monospace;margin-top:6px}
+label{display:block;font-size:14px;color:var(--text);margin-top:10px}
+input[type=text],input[type=password],textarea{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #ccc;border-radius:6px;background:#fff;color:var(--ueberschrift)}
+input:focus,textarea:focus{outline:2px solid var(--gruen);outline-offset:1px;border-color:var(--gruen)}
+textarea{min-height:64px}
+.zeile{display:flex;gap:10px}.zeile>*{flex:1}
+button{font:inherit;font-size:16px;padding:9px 18px;border-radius:6px;border:1px solid var(--gruen);background:#fff;color:var(--gruen);cursor:pointer}
+button:hover{background:#f1f5ef}
+button.haupt{background:var(--orange);border-color:var(--orange);color:#fff}button.haupt:hover{background:var(--orange-dunkel)}
+button[disabled]{opacity:.4;cursor:not-allowed}
+button.weg{border-color:#9b1c1c;color:#9b1c1c}button.leise{border-color:var(--rand);color:var(--text);padding:6px 14px;font-size:15px}
+.aktionen{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+pre{white-space:pre-wrap;font-size:13px;background:var(--flaeche);padding:10px;border-radius:4px}
+details summary{cursor:pointer;color:var(--gruen)}
+.anmelden{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--creme)}
+.anmelden .karte{background:#fff;border:1px solid var(--creme-rand);border-radius:8px;padding:32px 28px;width:100%;max-width:400px;text-align:center}
+.anmelden img{height:110px;width:auto;margin:0 auto 8px;display:block}
+.anmelden h1{font-size:26px;margin:4px 0 2px}
+.anmelden p{margin:0 0 18px;color:var(--leise);font-size:15px}
+.anmelden form{text-align:left}
+.anmelden button{width:100%;margin-top:16px}
+.anmelden .meldung{background:#fde2e2;color:#9b1c1c;border-radius:6px;padding:8px 12px;font-size:15px;margin-bottom:12px;text-align:left}
+@media (max-width:600px){.zeile{flex-direction:column}.kopf img{height:44px}.kopf .titel{font-size:17px}h1{font-size:25px}}
+`;
+
 function rahmen(titel, inhalt) {
   return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(titel)} · Albert Wilts Backend</title>
-<style>
-:root{--gruen:#4F7146;--orange:#EF7F1A;--creme:#F7F4E5;--text:#3B3C42}
-*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,sans-serif;color:var(--text);background:#fafaf7}
-header{background:var(--gruen);color:#fff;padding:12px 16px}header a{color:#fff;text-decoration:none;font-weight:600}
-main{max-width:1100px;margin:0 auto;padding:16px}
-h1{font-size:24px;margin:8px 0 4px}h2{font-size:19px;margin:24px 0 8px}
-.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:13px;font-weight:600}
-table{width:100%;border-collapse:collapse;background:#fff}td,th{padding:8px;border-bottom:1px solid #e5e5e0;text-align:left;vertical-align:top}
-.box{background:#fff;border:1px solid #e5e5e0;border-radius:6px;padding:12px 16px;margin:12px 0}
-.fehler li{color:#9b1c1c}.hinweise li{color:#7a5a00}
-.raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
-.kachel{background:#fff;border:1px solid #e5e5e0;border-radius:6px;padding:12px}
-.kachel.mittag{border-color:var(--orange);background:#fff8f0}
-.kachel .vorschau h3{margin:0 0 2px;font-size:17px}.kachel .preis{color:var(--orange);font-weight:700;font-size:20px}
-.kachel .kat{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--gruen)}
-.ort{display:inline-block;font-size:12px;background:var(--creme);border:1px solid #e8e2cb;border-radius:10px;padding:0 8px;margin-right:4px}
-.quelle{font-size:12px;color:#777;font-family:ui-monospace,monospace;margin-top:6px}
-label{display:block;font-size:13px;color:#555;margin-top:8px}
-input[type=text],textarea{width:100%;font:inherit;padding:6px 8px;border:1px solid #ccc;border-radius:4px}textarea{min-height:60px}
-.zeile{display:flex;gap:8px}.zeile>*{flex:1}
-button{font:inherit;padding:8px 16px;border-radius:5px;border:1px solid var(--gruen);background:#fff;color:var(--gruen);cursor:pointer}
-button.haupt{background:var(--gruen);color:#fff}button[disabled]{opacity:.4;cursor:not-allowed}
-button.weg{border-color:#9b1c1c;color:#9b1c1c}
-.aktionen{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
-pre{white-space:pre-wrap;font-size:13px;background:#f4f4f0;padding:8px;border-radius:4px}
-details summary{cursor:pointer;color:var(--gruen)}
-@media (max-width:600px){.zeile{flex-direction:column}}
-</style></head><body><header><a href="/">Albert Wilts · Wochenangebote</a></header><main>${inhalt}</main></body></html>`;
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#4F7146">
+<title>${esc(titel)} · Albert Wilts Backend</title><style>${STIL}</style></head><body>
+<header class="kopf"><div class="kopf-innen"><a href="/"><img src="/oeffentlich/logo/albert-wilts-logo.svg" alt="Albert Wilts" width="92" height="56"></a>
+<a class="titel" href="/">Wochenangebote</a>
+<form method="post" action="/abmelden"><button class="leise">Abmelden</button></form></div></header>
+<div class="leiste"></div><main>${inhalt}</main></body></html>`;
+}
+
+export function anmeldeSeite({ weiter, meldung }) {
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#4F7146">
+<title>Anmelden · Albert Wilts Backend</title><style>${STIL}</style></head><body>
+<div class="anmelden"><div class="karte">
+<img src="/oeffentlich/logo/albert-wilts-logo.svg" alt="Albert Wilts" width="180" height="110">
+<h1>Wochenangebote</h1><p>Freigabe der Angebote für albert-wilts.de</p>
+${meldung ? `<div class="meldung">${esc(meldung)}</div>` : ''}
+<form method="post" action="/anmelden">
+<input type="hidden" name="weiter" value="${esc(weiter)}">
+<input type="text" name="benutzer" value="manuel" autocomplete="username" hidden>
+<label for="pw">Passwort</label>
+<input type="password" id="pw" name="passwort" autocomplete="current-password" required autofocus>
+<button class="haupt">Anmelden</button>
+</form></div></div></body></html>`;
 }
 
 export function uebersicht({ entwuerfe, postfach, meldung }) {
