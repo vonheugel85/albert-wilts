@@ -37,3 +37,6 @@ env.local
 
 # Bildarchiv vom Kunden, noch nicht eingebaut (nicht deployen)
 bilder-archiv/
+
+# Backend: lokales Datenverzeichnis beim Testen (auf dem Server ein Volume)
+backend/data/

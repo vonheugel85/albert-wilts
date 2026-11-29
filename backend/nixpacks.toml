@@ -1,0 +1,3 @@
+# Coolify-App "albert-wilts-backend", Base Directory /backend. Daten im Volume unter DATA_DIR=/data.
+[start]
+cmd = "node server.mjs"
