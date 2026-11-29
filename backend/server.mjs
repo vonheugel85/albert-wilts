@@ -27,6 +27,7 @@ import { uebersicht, entwurfSeite, wocheAusFormular, anmeldeSeite } from './lib/
 import { nimmBlaetterAuf, lies, bearbeite, gibFrei, verwirf, pruefeLive } from './lib/ablauf.mjs';
 import { holePostfach, postfachKonfiguriert } from './lib/postfach.mjs';
 import { melde } from './lib/melden.mjs';
+import { grafikenZu, zip } from './lib/social.mjs';
 
 const PORT = Number(process.env.PORT ?? 8080);
 const PASSWORT = process.env.BACKEND_PASSWORT;
@@ -165,6 +166,22 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && ew && !ew[2]) {
       const seite = entwurfSeite(ew[1], m);
       return seite ? html(res, 200, seite) : html(res, 404, 'Entwurf nicht gefunden');
+    }
+    // Social-Media-Grafiken zum Entwurf: einzelne PNG fuer die Vorschau, alle als ZIP
+    const gr = /^\/entwurf\/(\d{4}-\d{2}-\d{2})\/(?:grafik\/(karussell-\d{1,2}|story)\.png|(grafiken)\.zip)$/.exec(url.pathname);
+    if (req.method === 'GET' && gr) {
+      const w = ladeEntwurf(gr[1])?.ergebnis?.woche;
+      if (!w) return html(res, 404, 'Entwurf ohne Woche');
+      const g = await grafikenZu(w);
+      const dateien = [...g.karussell.map((daten, i) => ({ name: `karussell-${i + 1}`, daten })), { name: 'story', daten: g.story }];
+      if (gr[3]) {
+        res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="albert-wilts-${gr[1]}-social.zip"`, 'Cache-Control': 'no-store' });
+        return res.end(zip(dateien.map((d) => ({ name: `albert-wilts-${gr[1]}-${d.name}.png`, daten: d.daten }))));
+      }
+      const d = dateien.find((x) => x.name === gr[2]);
+      if (!d) return html(res, 404, 'Grafik nicht gefunden');
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=86400' });
+      return res.end(d.daten);
     }
     if (req.method !== 'POST') return html(res, 404, 'Nicht gefunden');
     if (!originOk(req)) return html(res, 403, 'Herkunft der Anfrage passt nicht zu PUBLIC_URL');

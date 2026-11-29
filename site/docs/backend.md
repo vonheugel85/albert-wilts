@@ -1,6 +1,6 @@
 # Backend: Wochenangebote aus den Angebotsblättern
 
-Stand: 2026-11-29. Entscheidungen und Begründungen. Verfahrensdetails stehen
+Stand: 2026-11-29 (Social-Media-Grafiken ergänzt). Entscheidungen und Begründungen. Verfahrensdetails stehen
 als Kommentar am Code in `backend/` (Kopf jeder Datei).
 
 ## Was es tut
@@ -33,6 +33,21 @@ zu zwölf Minuten, ob die Woche auf `/aktuelle-angebote/` steht.
   Directory `/backend`, Volume `/data`. Kein Webhook-Secret, damit nicht jede
   Freigabe auch das Backend neu startet. Nach Änderungen am Backend-Code per
   API deployen (wie in `deploy.md`, mit der UUID der Backend-App).
+
+## Social-Media-Grafiken
+
+Zu jedem Entwurf erzeugt das Backend ein Karussell (1080 × 1350) und eine Story
+(1080 × 1920) aus denselben geprüften Daten wie die Website. Vorschau und ZIP stehen
+auf der Entwurfsseite, ohne Mail und ohne eigene Freigabe (Manuel, 29.11.2026).
+
+- **Vorlage sind die Claude-Design-Grafiken zum Weihnachtsverkauf.** Aufbau, Farben,
+  Foto und Wortmarke wie dort. Abweichungen mit Absicht: Öffnungszeit nach Projektregel
+  „8 bis 18 Uhr“, Produktnamen so wie in den Daten, Überschrift jede Woche gleich.
+- **Nur Ladenverkauf.** Die Grafik wirbt für den Freitag, Angebote nur für den
+  Wochenmarkt fehlen darauf.
+- **Ohne Browser gerendert** (satori und resvg), damit der Container schlank bleibt.
+- **Fußzone fest bei y = 1090 auf allen Karussellseiten.** Nebeneinander im Karussell
+  müssen Linie und Fläche durchlaufen; die Vorschau zeigt die Seiten deshalb als Streifen.
 
 ## Übergang bis zum DNS-Eintrag (seit 29.11.2026)
 

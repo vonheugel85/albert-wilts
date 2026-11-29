@@ -1,5 +1,6 @@
 // HTML-Seiten des Backends. Bewusst schlicht: ein Nutzer, wenige Seiten, kein Build-Schritt.
 import { ladeEntwurf } from './speicher.mjs';
+import { planeGrafiken, stand } from './social.mjs';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -64,6 +65,7 @@ button{font:inherit;font-size:16px;padding:9px 18px;border-radius:6px;border:1px
 button:hover{background:#f1f5ef}
 button.haupt{background:var(--orange);border-color:var(--orange);color:#fff}button.haupt:hover{background:var(--orange-dunkel)}
 button[disabled]{opacity:.4;cursor:not-allowed}
+a.knopf{display:inline-block;font-size:16px;padding:9px 18px;border-radius:6px;background:var(--orange);color:#fff;text-decoration:none}a.knopf:hover{background:var(--orange-dunkel)}
 button.weg{border-color:#9b1c1c;color:#9b1c1c}button.leise{border-color:var(--rand);color:var(--text);padding:6px 14px;font-size:15px}
 .aktionen{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
 pre{white-space:pre-wrap;font-size:13px;background:var(--flaeche);padding:10px;border-radius:4px}
@@ -175,10 +177,25 @@ ${w.mittagsgericht ? `<h2>Mittagsgericht</h2><div class="raster">${kachel(w.mitt
 <form method="post" action="/entwurf/${freitag}/neu-auslesen" onsubmit="return confirm('Neu auslesen? Änderungen von Hand gehen verloren.')"><button>Neu auslesen</button></form>
 <form method="post" action="/entwurf/${freitag}/verwerfen" onsubmit="return confirm('Entwurf verwerfen?')"><button class="weg">Verwerfen</button></form>
 </div>
+${w ? grafikBereich(freitag, w) : ''}
 ${r.modell?.nicht_uebernommen?.length ? `<details class="box"><summary>Nicht übernommen (${r.modell.nicht_uebernommen.length})</summary><ul>${r.modell.nicht_uebernommen.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
 ${['laden', 'markt'].filter((k) => e.blaetter[k]).map((k) => `<details class="box"><summary>Text ${k === 'laden' ? 'Ladenblatt' : 'Wochenmarktblatt'}</summary><pre>${esc(e.blaetter[k].text)}</pre></details>`).join('')}
 <details class="box"><summary>Verlauf</summary><ul>${(e.verlauf ?? []).map((v) => `<li>${esc(datum(v.zeit))}: ${esc(v.text)}</li>`).join('')}</ul></details>
 ${e.freigabe ? `<p>Letzte Freigabe ${esc(datum(e.freigabe.zeit))}, Commit <code>${esc(e.freigabe.commit)}</code></p>` : ''}`);
+}
+
+/** Social-Media-Grafiken: Karussell als Streifen aneinander (so faellt Versatz zwischen den Seiten
+ * auf), daneben die Story, dazu alles als ZIP. ?v= wechselt mit dem Wochenstand, damit nach
+ * dem Speichern keine alte Grafik aus dem Browser-Cache kommt. */
+function grafikBereich(freitag, w) {
+  const plan = planeGrafiken(w);
+  const v = stand(w);
+  const bild = (name, hoehe) => `<img src="/entwurf/${freitag}/grafik/${name}.png?v=${v}" alt="${name}" loading="lazy" style="height:${hoehe}px;width:auto;display:block;flex:none">`;
+  return `<h2>Social-Media-Grafiken</h2>
+<p>Karussell (${plan.anzahl} Seiten, 1080 × 1350) und Story (1080 × 1920), nur Angebote für den Ladenverkauf. Stand wie oben gespeichert.</p>
+<div style="display:flex;overflow-x:auto;border:1px solid #ddd;background:#fff">${Array.from({ length: plan.anzahl }, (_, i) => bild(`karussell-${i + 1}`, 340)).join('')}</div>
+<div style="display:flex;gap:16px;align-items:flex-end;margin-top:16px;flex-wrap:wrap">${bild('story', 420)}
+<a class="knopf" href="/entwurf/${freitag}/grafiken.zip">Alle Grafiken als ZIP herunterladen</a></div>`;
 }
 
 /** Formular zurueck in eine Woche. Felder, die nicht im Formular stehen, bleiben wie sie sind. */
