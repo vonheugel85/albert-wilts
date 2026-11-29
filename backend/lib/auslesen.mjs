@@ -1,0 +1,84 @@
+// Liest Laden- und Wochenmarktblatt einer Woche mit Claude aus und liefert die Woche
+// in der Form von angebote.js plus Pruefbericht.
+//
+// Das Modell bekommt die Vorwoche als Vorlage fuer Ton, Kategorien und ids. Wiederkehrende
+// Produkte (Kartoffeln, Hähnchenkeulen, Geflügelsalat) behalten so ihre Texte, statt jede
+// Woche neu formuliert zu werden.
+//
+// Zugang: ANTHROPIC_API_KEY in der Umgebung.
+import Anthropic from '@anthropic-ai/sdk';
+import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
+import { WocheModell, alsWoche } from './schema.mjs';
+import { pruefeWoche } from './pruefen.mjs';
+
+export const MODELL = 'claude-opus-5-5';
+
+const SYSTEM = `Du überträgst die wöchentlichen Angebotsblätter von Albert Wilts e.K., einem Lebensmittel-Großhandel in Upgant-Schott, in die Angebotsseite der Website.
+
+Es gibt zwei Blätter pro Woche:
+- Ladenangebote: gelten am Freitag im Ladenverkauf in Upgant-Schott. Dort steht auch das Mittagsgericht.
+- Wochenmarkt Angebote: gelten auf den Wochenmärkten, mit Gültigkeitszeitraum.
+Ein Produkt, das auf beiden Blättern steht, ist ein Angebot mit beiden Orten. Der Zeitraum der Woche ist der Zeitraum vom Wochenmarktblatt. Fehlt das Wochenmarktblatt, gilt Dienstag bis Samstag der Woche, in der der Freitag vom Ladenblatt liegt.
+
+Was ein Angebot ist: eine Zeile mit Produkt, Menge und Preis, meist gefolgt von einer Beschreibungszeile. Kein Angebot sind Saisonhinweise (Weihnachtsvorbestellung, Weihnachtsverkauf), die Liste der Marktorte und Überschriften. Diese Zeilen gehören in nicht_uebernommen.
+
+Preise und Mengen übernimmst du exakt vom Blatt, nie gerundet oder geschätzt. Aus "1 kg 10,90 €" wird preis "10,90 €" und einheit "pro kg", aus "Stück 1,50 €" wird "pro Stück", aus "5 Stück 5,00 €" wird "je 5 Stück", aus "100g 1,49 €" wird "pro 100 g", aus "4 kg 4,99 €" wird "je 4 kg", aus "Portion" wird "pro Portion".
+
+Texte schreibst du für Kundinnen und Kunden auf der Website, sachlich und appetitlich, ohne Werbesprech. Titel ist der Produktname vom Blatt. beschreibung ist ein kurzer Satz für die Kachel, detail sind zwei kurze Sätze für den Detaildialog. Steht ein Produkt mit gleichem Namen schon in der Vorwoche, übernimmst du dessen id, kategorie, beschreibung und detail unverändert, solange das Blatt nichts anderes sagt.
+
+Schreibregeln, ohne Ausnahme:
+- Echte Umlaute und ß.
+- Keine Gedankenstriche, keine Bindestriche als Satzzeichen. Komma, Punkt oder Doppelpunkt.
+- Kein kaufmännisches Und, kein Prozentzeichen: "und", "Prozent".
+- Keine Gendersternchen oder Binnenformen.
+- Ansprache Sie, nie du.
+- Zahlen bis zwölf im Fließtext ausschreiben.
+- Der Laden heißt Ladenverkauf.
+- "Hausgemacht", "Manufaktur", "eigene Herstellung" und ähnliches übernimmst du nicht vom Blatt. Albert Wilts stellt nur marinierte Pfannengerichte selbst her, Feinkost kommt von Zulieferern. Lass solche Wörter weg: aus "Hausgemachter Geflügelsalat" wird "Geflügelsalat".
+
+dauerhaft ist nur für Standardartikel, die jede Woche gelten. Bisher ist das nur "Frische Hähnchenkeulen", Kategorie "Jede Woche für Sie".
+
+Bekannte Kategorien: Geflügel, Schwein, Rind, Wild, Schinken, Hausmannskost, Feinkost, Kartoffeln, Jede Woche für Sie. Eine neue nur, wenn keine passt.
+
+Feste Felder setzt das Programm selbst, du lieferst sie nicht: Badge und Vorbestellhinweis des Mittagsgerichts, das Label des Zeitraums und die Reihenfolge. In quelle stehen die Zeilen vom Blatt wörtlich, mehrere Zeilen getrennt durch " / ".
+
+Was unklar ist (unleserliche Zeile, Preis ohne Menge, widersprüchliche Angaben zwischen den Blättern), schreibst du in unsicher, statt zu raten.`;
+
+function nutzerText({ laden, markt, vorwoche }) {
+  const teile = [];
+  teile.push(laden ? `<ladenblatt>\n${laden}\n</ladenblatt>` : '<ladenblatt>liegt diese Woche nicht vor</ladenblatt>');
+  teile.push(markt ? `<wochenmarktblatt>\n${markt}\n</wochenmarktblatt>` : '<wochenmarktblatt>liegt diese Woche nicht vor</wochenmarktblatt>');
+  if (vorwoche) teile.push(`<vorwoche>\n${JSON.stringify(vorwoche, null, 2)}\n</vorwoche>`);
+  teile.push('Übertrage die Angebote dieser Woche.');
+  return teile.join('\n\n');
+}
+
+/**
+ * @param {{laden?: string, markt?: string, vorwoche?: object}} eingabe  Text der Blaetter, Vorwoche aus angebote.js
+ * @returns {Promise<{woche: object, modell: object, pruefung: {fehler: any[], hinweise: any[]}, nutzung: object}>}
+ */
+export async function liesWoche(eingabe, { client = new Anthropic(), effort = 'high' } = {}) {
+  if (!eingabe.laden && !eingabe.markt) throw new Error('Weder Laden- noch Wochenmarktblatt übergeben');
+  const antwort = await client.beta.messages.parse({
+    model: MODELL,
+    max_tokens: 16000,
+    // Fallback bei einer Ablehnung durch die Sicherheitsfilter; bei Angebotsblaettern nicht zu
+    // erwarten, kostet aber nichts, solange es nicht greift.
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    system: SYSTEM,
+    messages: [{ role: 'user', content: nutzerText(eingabe) }],
+    output_config: { effort, format: betaZodOutputFormat(WocheModell) },
+  });
+  if (antwort.stop_reason === 'refusal') throw new Error(`Modell hat abgelehnt: ${antwort.stop_details?.category ?? 'ohne Kategorie'}`);
+  if (antwort.stop_reason === 'max_tokens') throw new Error('Antwort abgeschnitten (max_tokens)');
+  const modell = antwort.parsed_output;
+  if (!modell) throw new Error('Antwort ließ sich nicht als Woche lesen');
+
+  const woche = alsWoche(modell);
+  const quellenzeilen = new Map(modell.angebote.map((a) => [a.id, a.quelle]));
+  if (modell.mittagsgericht) quellenzeilen.set('mittagsgericht', modell.mittagsgericht.quelle);
+  const pruefung = pruefeWoche(woche, { laden: eingabe.laden, markt: eingabe.markt }, { quellenzeilen });
+  for (const u of modell.unsicher) pruefung.hinweise.push({ feld: 'modell', text: `Unsicher: ${u}` });
+  return { woche, modell, pruefung, nutzung: { modell: antwort.model, ...antwort.usage } };
+}

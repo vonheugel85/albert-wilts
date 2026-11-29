@@ -1,0 +1,17 @@
+{
+  "name": "albert-wilts-backend",
+  "private": true,
+  "type": "module",
+  "description": "Backend fuer albert-wilts.de: Wochenangebote aus den Angebotsblaettern auslesen, pruefen, freigeben",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "auslesen": "node angebote-auslesen.mjs",
+    "test:pruefen": "node test/pruefen-referenz.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "zod": "^4.6.7"
+  }
+}
