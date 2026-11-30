@@ -6,119 +6,97 @@
 export const wochen = [
   {
     zeitraum: {
-      von: "2026-11-27",
-      bis: "2026-11-27",
-      label: "Weihnachtsverkauf am Freitag, den 27. November 2026"
+      von: "2026-12-01",
+      bis: "2026-12-05",
+      label: "Gültig vom 1. bis 5. Dezember 2026"
     },
     mittagsgericht: {
       id: "mittagsgericht",
       badge: "Mittagsgericht am Freitag",
-      titel: "Gebratene Oldenburger Entenkeule",
-      beschreibung: "Knusprig gebraten, frisch im Ladenverkauf. Ideal zum Mitnehmen in der Mittagspause.",
-      preis: "3,90 €",
+      titel: "Gebratene Schweine-Koteletts",
+      beschreibung: "Frisch gebraten im Ladenverkauf, ideal für die Mittagspause.",
+      preis: "2,90 €",
       einheit: "pro Stück",
       orte: [
         "laden"
       ],
-      detail: "Knusprig gebratene Oldenburger Entenkeule, direkt zum Mitnehmen. Am Weihnachtsverkauf frisch im Ladenverkauf, solange der Vorrat reicht.",
+      detail: "Gebratene Schweinekoteletts direkt zum Mitnehmen. Am Freitag frisch im Ladenverkauf, solange der Vorrat reicht.",
       hinweis: "Tipp für die Mittagspause: am besten vorbestellen unter 04934 91060."
     },
     angebote: [
       {
-        id: "haehnchen-grillies",
+        id: "oldenburger-ente",
         kategorie: "Geflügel",
-        titel: "Frische Hähnchen-Grillies",
-        beschreibung: "Saftiges Hähnchenoberkeulenfleisch, fertig gewürzt.",
-        preis: "7,90 €",
-        einheit: "pro kg",
+        titel: "Oldenburger Ente",
+        beschreibung: "Tiefgefroren, rund 2100 bis 2200 g schwer.",
+        preis: "10,00 €",
+        einheit: "pro Stück",
         orte: [
-          "laden"
+          "laden",
+          "markt"
         ],
-        detail: "Saftiges Hähnchenoberkeulenfleisch, fertig gewürzt. Nur noch ab in die Pfanne oder auf den Grill."
+        detail: "Ganze Oldenburger Ente, tiefgefroren, mit einem Gewicht von rund 2100 bis 2200 g. Ein klassischer Braten für die Adventszeit."
       },
       {
-        id: "kikok-roulade-italia",
+        id: "haehnchen-koteletts",
         kategorie: "Geflügel",
-        titel: "Frische KIKOK-Roulade Italia",
-        beschreibung: "Hähnchenkeulenfleisch vom Maishähnchen, gefüllt mit Gemüse und Mozzarella.",
-        preis: "13,90 €",
+        titel: "Frische Hähnchen-Koteletts",
+        beschreibung: "Saftige Hähnchenoberkeulen, fertig gewürzt.",
+        preis: "5,90 €",
         einheit: "pro kg",
         orte: [
-          "laden"
+          "laden",
+          "markt"
         ],
-        detail: "Saftiges Hähnchenkeulenfleisch vom KIKOK-Maishähnchen, gefüllt mit Gemüse und Mozzarella."
+        detail: "Saftige Hähnchenoberkeulen, fertig gewürzt. Nur noch ab in die Pfanne oder in den Ofen."
       },
       {
-        id: "jung-spanferkelruecken",
-        kategorie: "Schwein",
-        titel: "Frischer Jung-Spanferkelrücken",
-        beschreibung: "Mit Schwarte, fertig gewürzt.",
-        preis: "6,49 €",
-        einheit: "pro kg",
-        orte: [
-          "laden"
-        ],
-        detail: "Frischer Jung-Spanferkelrücken mit Schwarte, fertig gewürzt für knusprigen Braten."
-      },
-      {
-        id: "bauernschinken",
-        kategorie: "Schinken",
-        titel: "Ganze Bauernschinken",
-        beschreibung: "Luftgetrocknet oder geräuchert.",
-        preis: "13,90 €",
-        einheit: "pro kg",
-        orte: [
-          "laden"
-        ],
-        detail: "Ganze Bauernschinken, wahlweise luftgetrocknet oder geräuchert."
-      },
-      {
-        id: "wild-aktion",
-        kategorie: "Wild",
-        titel: "Große Wild-Aktion",
-        beschreibung: "Hirsch, Reh, Wildschwein und Hasen.",
-        preis: "Vorrätig",
-        einheit: "",
-        orte: [
-          "laden"
-        ],
-        detail: "Große Wild-Aktion am Weihnachtsverkauf: Hirsch, Reh, Wildschwein und Hasen, frisch vorrätig."
-      },
-      {
-        id: "kikok-maishaehnchen",
-        kategorie: "Geflügel",
-        titel: "KIKOK-Maishähnchen",
-        beschreibung: "Das ganz besondere Maishähnchen.",
-        preis: "Vorrätig",
-        einheit: "",
-        orte: [
-          "laden"
-        ],
-        detail: "KIKOK, das ganz besondere Maishähnchen, am Weihnachtsverkauf frisch vorrätig."
-      },
-      {
-        id: "highland-rindfleisch",
+        id: "rindergulasch",
         kategorie: "Rind",
-        titel: "Frisches Highland-Rindfleisch",
-        beschreibung: "Am Weihnachtsverkauf frisch vorrätig.",
+        titel: "Frisches Rindergulasch",
+        beschreibung: "Zartes Gulasch aus der vorderen Rinderkeule.",
+        preis: "19,90 €",
+        einheit: "pro kg",
+        orte: [
+          "laden"
+        ],
+        detail: "Zartes Rindergulasch aus dem vorderen Teil der Rinderkeule. Ideal zum langsamen Schmoren."
+      },
+      {
+        id: "torfstecherbraten",
+        kategorie: "Schwein",
+        titel: "Frischer Torfstecherbraten",
+        beschreibung: "Saftiger Schweinenackenbraten, fertig gepökelt.",
+        preis: "7,95 €",
+        einheit: "pro kg",
+        orte: [
+          "laden"
+        ],
+        detail: "Saftiger Schweinenackenbraten, fertig gepökelt. Bereit für den Ofen."
+      },
+      {
+        id: "wildfleisch",
+        kategorie: "Wild",
+        titel: "Frisches Wildfleisch",
+        beschreibung: "Reh, Hirsch, Wildschwein, Hasen, Fasane und Wildbratwurst.",
         preis: "Vorrätig",
         einheit: "",
         orte: [
           "laden"
         ],
-        detail: "Frisches Highland-Rindfleisch, am Weihnachtsverkauf frisch vorrätig."
+        detail: "Frisches Wildfleisch im Ladenverkauf: Reh, Hirsch, Wildschwein, Hasen und Fasane. Dazu Wildbratwurst, solange der Vorrat reicht."
       },
       {
         id: "clementinen-orangen-nuesse",
         kategorie: "Obst und Nüsse",
-        titel: "Clementinen, Orangen und Nüsse",
+        titel: "Orangen, Clementinen und Nüsse",
         beschreibung: "Frisch vorrätig für die Adventszeit.",
         preis: "Vorrätig",
         einheit: "",
         orte: [
           "laden"
         ],
-        detail: "Clementinen, Orangen und Nüsse, am Weihnachtsverkauf frisch vorrätig."
+        detail: "Orangen, Clementinen und Nüsse, frisch vorrätig im Ladenverkauf. Passend für die Adventszeit."
       },
       {
         id: "kartoffeln-cilena",
@@ -145,17 +123,30 @@ export const wochen = [
         detail: "Hiesige Klei-Kartoffeln der Sorte Glorietta, festkochend, im praktischen Gebinde."
       },
       {
+        id: "gefluegelsalat",
+        kategorie: "Feinkost",
+        titel: "Geflügelsalat",
+        beschreibung: "Klassisch mit Salatmayonnaise, Ananas, Spargel und Mandarinen.",
+        preis: "1,49 €",
+        einheit: "pro 100 g",
+        orte: [
+          "markt"
+        ],
+        detail: "Geflügelsalat nach klassischer Art mit Salatmayonnaise, Ananas, Spargel und Mandarinen. Erhältlich auf den Wochenmärkten."
+      },
+      {
         id: "haehnchenkeulen",
         kategorie: "Jede Woche für Sie",
         titel: "Frische Hähnchenkeulen",
-        beschreibung: "Zum Weihnachtsverkauf im Zehnerpack.",
-        preis: "15,00 €",
-        einheit: "je 10 Stück",
+        beschreibung: "Frische Hähnchenkeulen, einzeln erhältlich.",
+        preis: "1,50 €",
+        einheit: "pro Stück",
         orte: [
-          "laden"
+          "laden",
+          "markt"
         ],
-        dauerhaft: true,
-        detail: "Frische Hähnchenkeulen, zum Weihnachtsverkauf im Zehnerpack."
+        detail: "Frische Hähnchenkeulen, jede Woche im Angebot. Ideal zum Braten im Ofen oder in der Pfanne.",
+        dauerhaft: true
       }
     ]
   }
