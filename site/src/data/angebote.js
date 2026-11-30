@@ -31,7 +31,7 @@ export { wochen } from './angebote-wochen.js';
 // Saisonaler Hinweis unter dem Angebotsraster. Auf null setzen, wenn keiner ansteht.
 export const saisonHinweis = {
   titel: 'Weihnachtsvorbestellung ab sofort möglich',
-  text: 'Ganze Puten, Flugenten, Gänse, Kaninchen, Wildfleisch und mehr: Sprechen Sie unser Team am Marktstand oder im Ladenverkauf an. Der Weihnachtsverkauf in Upgant-Schott startet am 27. November.',
+  text: 'Ganze Puten, Flugenten, Gänse, Kaninchen, Wildfleisch und mehr: Sprechen Sie unser Team am Marktstand oder im Ladenverkauf an.',
   linkHref: '/weihnachtsverkauf/#vorbestellen',
   linkLabel: 'Jetzt vorbestellen',
 };
