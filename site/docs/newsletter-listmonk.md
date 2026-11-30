@@ -1,6 +1,6 @@
 # Newsletter: eigene Listmonk-Instanz
 
-Stand: 2026-11-22. Entscheidungen und Begruendungen, keine Zustandsliste.
+Stand: 2026-11-30 (Kampagne KW 49 ergaenzt). Entscheidungen und Begruendungen, keine Zustandsliste.
 
 ## Warum eine eigene Instanz
 
@@ -219,6 +219,18 @@ und die Knabbersalami-Aktion, die nur fuer Neuanmeldungen gilt. Mobil
 gemessen: Der Titel "Weihnachtsverkauf" in 32 px hat die Mail bei 375 px um
 70 px verbreitert, deshalb 26 px; Faustregel fuer eigene Bloecke: kein
 einzelnes Wort ueber 260 px Breite inklusive Innenabstand.
+
+Vierte Kampagne "Wochenangebote KW 49" (Listmonk-ID 5): versendet Montag,
+30.11.2026, 21.00 Uhr an 923 bestaetigte Abonnenten (Listmonk fertig nach
+20 Sekunden). Termin von Manuel, abweichend von Dienstag frueh. Erstmals aus
+der Backend-Freigabe: Die Woche kam ueber `angebote-wochen.js`, das Skript
+lief unveraendert (`angebote.js` reicht `wochen` durch). Brevo: 923 angenommen,
+kein `error`, 7 Soft Bounces (volle oder unbekannte Postfaecher), 4 blockiert
+(Adressen auf Brevos Sperrliste), 4 zurueckgestellt mit "451 Try again
+later". Abweichung vom Angebotsblatt: "Hausgemachter Gefluegelsalat" ohne
+"hausgemacht" (Hersteller unbekannt). Das Marktblatt hing zuerst in Fruity,
+weil der Betreff nicht mit "Angebote" begann; Filter seither "angebot" irgendwo
+im Betreff (fruity-notes `f3b13a2`).
 
 Planen per API: `PUT /api/campaigns/<id>` mit dem vollstaendigen
 Kampagnenobjekt und `send_at` als ISO-Zeit mit Offset, danach
