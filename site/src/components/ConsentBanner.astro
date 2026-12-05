@@ -125,9 +125,19 @@
     const dispatch = (state) => document.dispatchEvent(new CustomEvent('aw:consent-change', { detail: state }));
 
     const save = (sel) => {
+      const vorher = read();
       const full = { v: VERSION, necessary: true, analytics: !!sel.analytics, maps: !!sel.maps, ts: Date.now() };
       try { localStorage.setItem(KEY, JSON.stringify(full)); } catch {}
-      hide(); apply(full); dispatch(full);
+      hide();
+      // Widerruf der Statistik (2026-12-05): gtag läuft schon und lässt sich nicht entladen. Deshalb abschalten,
+      // Cookies löschen und neu laden, die Seite kommt dann ohne gtag. Bis dahin blieb GA nach dem Widerruf aktiv.
+      if (vorher && vorher.analytics && !full.analytics) {
+        window['ga-disable-' + GA_MEASUREMENT_ID] = true;
+        gaCookiesLoeschen();
+        location.reload();
+        return;
+      }
+      apply(full); dispatch(full);
     };
 
     const show = (view) => {
@@ -165,6 +175,8 @@
     });
 
     const existing = read();
+    // Ohne Einwilligung keine GA-Cookies, auch keine aus einer früheren Zustimmung
+    if (!existing || !existing.analytics) gaCookiesLoeschen();
     if (existing) apply(existing); else show('notice');
     // Beim Laden den aktuellen Stand bekanntgeben (auch ohne Entscheidung),
     // damit z. B. Karten korrekt initial rendern.
@@ -179,6 +191,20 @@
     document.head.appendChild(s);
     window.dataLayer = window.dataLayer || [];
     function gtag(){ window.dataLayer.push(arguments); }
-    window.gtag = gtag; gtag('js', new Date()); gtag('config', id);
+    window.gtag = gtag; gtag('js', new Date());
+    // Einwilligung gilt für Statistik, nicht für Werbung: Google Signals und Anzeigen-Personalisierung aus
+    gtag('config', id, { allow_google_signals: false, allow_ad_personalization_signals: false });
+  }
+
+  // GA setzt _ga und _ga_<Property> auf der obersten Domain (.albert-wilts.de). Ein Cookie lässt sich nur mit
+  // derselben Domain löschen, deshalb jede Stufe des Hostnamens durchprobieren.
+  function gaCookiesLoeschen() {
+    const namen = document.cookie.split(';').map((c) => c.split('=')[0].trim())
+      .filter((n) => n === '_ga' || n.startsWith('_ga_') || n === '_gid' || n.startsWith('_gat'));
+    if (!namen.length) return;
+    const teile = location.hostname.split('.');
+    const domains = [''];
+    for (let i = 0; i < teile.length - 1; i++) domains.push('; domain=.' + teile.slice(i).join('.'));
+    namen.forEach((n) => domains.forEach((d) => { document.cookie = n + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/' + d; }));
   }
 </script>

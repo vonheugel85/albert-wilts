@@ -94,6 +94,35 @@ function cacheControl(urlPath, ext) {
   return 'public, max-age=3600';
 }
 
+// Sicherheits-Header für jede Antwort (2026-12-05). Bis dahin ging nur nosniff raus, kein HSTS, keine CSP.
+// CSP mit 'unsafe-inline' für Skripte und Styles: Astro 6 schreibt die Seitenskripte inline in jede Seite, dazu
+// kommen gut 2000 style-Attribute. Die Liste begrenzt trotzdem, woher nachgeladen wird: Google Analytics (erst nach
+// Einwilligung, ConsentBanner.astro), Google-Maps-Karten (iframe nach Einwilligung, kontakt, ladenverkauf, box,
+// wochenmarkt) und Font Awesome von cdnjs. Neue Fremdquelle = hier eintragen, sonst blockt der Browser sie.
+// Strikte Variante ohne 'unsafe-inline' siehe _system/web/BLUEPRINT.md, E6.
+// HSTS nur hinter HTTPS (x-forwarded-proto von Traefik) und ohne includeSubDomains: nicht jede Subdomain hat TLS.
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'X-Frame-Options': 'SAMEORIGIN',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
+  'Content-Security-Policy': [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://*.googletagmanager.com",
+    "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com",
+    "font-src 'self' https://cdnjs.cloudflare.com",
+    "img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com",
+    "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com",
+    // maps.google.com/maps?output=embed leitet auf www.google.com/maps/embed weiter
+    "frame-src https://maps.google.com https://www.google.com",
+    "object-src 'none'",
+    "frame-ancestors 'self'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; '),
+};
+const HSTS = 'max-age=31536000';
+
 function redirect(res, location, status = 301) {
   res.writeHead(status, { Location: location, 'Cache-Control': 'no-cache', 'Content-Length': '0' });
   res.end();
@@ -183,9 +212,11 @@ const SPAM = {
   minSekunden: 3,      // schneller tippt niemand ein Formular aus
   maxStunden: 24,      // aelterer Zeitstempel: Seite lag lange offen oder wurde gefaelscht
 };
-function spamPunkte(d) {
+function spamPunkte(d, { ohneOrigin = false } = {}) {
   let punkte = 0;
   const gruende = [];
+  // Browser schicken bei jedem POST einen Origin-Header mit, auch ohne JavaScript (2026-12-05)
+  if (ohneOrigin) { punkte += 1; gruende.push('kein Origin-Header'); }
   // Zeitfalle: _ts setzt das Layout-Skript beim Laden. Fehlt es, kam die Anfrage nicht ueber
   // das Formular, sondern direkt an den Endpunkt.
   const ts = Number(d._ts || 0);
@@ -236,16 +267,30 @@ function antwort(req, res, status, ok, text, zurueck = '/') {
 async function handleFormular(req, res) {
   const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').toString().split(',')[0].trim();
   const fallback = 'Das Senden hat nicht geklappt. Rufen Sie uns an unter 04934 91060 oder schreiben Sie an info@albert-wilts.de.';
+  // Herkunft (2026-12-05): Browser senden bei jedem POST einen Origin-Header. Kommt er von einem fremden Host, hat
+  // eine andere Seite das Formular abgeschickt: ablehnen. Ohne Origin (Skripte, alte Clients) greifen weiter
+  // Honeypot und Spampunkte.
+  const origin = req.headers.origin;
+  if (origin) {
+    let originHost = '';
+    try { originHost = new URL(origin).host.toLowerCase(); } catch { /* "null" oder kaputt: fremd */ }
+    const eigenerHost = String(req.headers.host || '').toLowerCase();
+    if (originHost !== eigenerHost && originHost !== CANONICAL_HOST) {
+      console.warn(`formular: fremde Herkunft abgewiesen (${originHost || origin})`, ip);
+      return antwort(req, res, 403, false, fallback);
+    }
+  }
   let d;
   try { d = parseBody(await readBody(req), (req.headers['content-type'] || '').toLowerCase()); }
   catch (e) { return antwort(req, res, e.message === 'zu gross' ? 413 : 400, false, fallback); }
   const zurueck = { kontakt: '/kontakt/', chefslist: '/fuer-gewerbekunden/', newsletter: '/' }[d.formular] || '/';
-  const def = FORMULARE[d.formular];
+  // hasOwn: sonst wäre formular=constructor ein "Formular" (Object.prototype) und def.pflicht würfe
+  const def = Object.hasOwn(FORMULARE, d.formular) ? FORMULARE[d.formular] : null;
   if (!def) return antwort(req, res, 400, false, fallback, zurueck);
   if (d._gotcha) return antwort(req, res, 200, true, def.danke, zurueck); // Honeypot: still bestaetigen, nichts senden
   // Wie beim Honeypot still bestaetigen: der Absender soll nicht erfahren, woran die Erkennung haengt,
   // sonst probiert der naechste Versuch gezielt daran vorbei.
-  const bewertung = spamPunkte(d);
+  const bewertung = spamPunkte(d, { ohneOrigin: !origin });
   if (bewertung.punkte >= SPAM.schwelle) {
     console.warn(`formular: als Spam verworfen (${bewertung.punkte} Punkte: ${bewertung.gruende.join(', ')})`, ip);
     return antwort(req, res, 200, true, def.danke, zurueck);
@@ -307,6 +352,9 @@ if (FORM.apiKey && !process.env.BREVO_API_URL) {
 }
 
 const server = http.createServer(async (req, res) => {
+  // Per setHeader, writeHead führt sie mit den übrigen Headern zusammen: gilt auch für Redirects, 404 und Formular
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
+  if (req.headers['x-forwarded-proto'] === 'https') res.setHeader('Strict-Transport-Security', HSTS);
   const host = (req.headers.host || '').split(':')[0].toLowerCase();
   const url = new URL(req.url || '/', `http://${host || CANONICAL_HOST}`);
   const search = url.search || '';
