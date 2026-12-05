@@ -7,7 +7,8 @@
 //   Tab-Ruhezustand: translateX(calc(100% - 48px)) – nur 48px-Icon ragt heraus
 //   Tab-Hover: translateX(0) – Button faehrt vollstaendig heraus
 //   Tab-Transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1)
-//   Icon: <i class="fa fa-XXX"> – Font Awesome 4.7, font-size 22px, box 48x48
+//   Icon: Inline-SVG 22px (mobil 18px), box 48x48. Bis 2026-12-05 Font Awesome 4.7 von cdnjs, das schickte
+//   bei jedem Aufruf ohne Einwilligung die IP an Cloudflare. Jetzt Lucide-Pfade (ISC), Stil wie im Footer.
 //   Label: <span class="ql-label"> – font-size 14px, padding-right 14px
 //   Gruene Tabs: bg #4F7146 / weiss
 //   Oranger Tab: bg #EF7F1A / weiss
@@ -19,21 +20,21 @@ const links = [
     id: 'ql-telefon',
     href: 'tel:+49493491060',
     cta: false,
-    faClass: 'fa fa-phone',
+    icon: 'phone',
   },
   {
     label: 'Karte',
     id: 'ql-anfahrt',
     href: 'https://maps.google.com/?q=Hansestraße+4,+26529+Upgant-Schott',
     cta: false,
-    faClass: 'fa fa-map-marker',
+    icon: 'karte',
   },
   {
     label: 'E-Mail',
     id: 'ql-email',
     href: 'mailto:info@albert-wilts.de',
     cta: false,
-    faClass: 'fa fa-envelope',
+    icon: 'email',
   },
   // Profile aus der alten Website uebernommen und am 28.10.2026 geprueft:
   // Instagram "Albert Wilts e.K." (@albert_wilts_ek), Facebook "Albert Wilts e.K. | Upgant-Schott".
@@ -42,14 +43,14 @@ const links = [
     id: 'ql-instagram',
     href: 'https://www.instagram.com/albert_wilts_ek/',
     cta: false,
-    faClass: 'fa fa-instagram',
+    icon: 'instagram',
   },
   {
     label: 'Facebook',
     id: 'ql-facebook',
     href: 'https://www.facebook.com/albertwilts',
     cta: false,
-    faClass: 'fa fa-facebook',
+    icon: 'facebook',
   },
   // ANGEBOTE: seit 01.11.2026 eingeblendet, Seite /aktuelle-angebote ist live
   {
@@ -57,9 +58,19 @@ const links = [
     id: 'ql-angebote',
     href: '/aktuelle-angebote',
     cta: true,
-    faClass: 'fa fa-tag',
+    icon: 'angebote',
   },
 ];
+
+// Lucide-Pfade (ISC-Lizenz), 24er-Raster, Strich statt Fläche
+const ICONS = {
+  phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13.5 19.79 19.79 0 0 1 1.57 4.9 2 2 0 0 1 3.55 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.29 6.29l.91-.91a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  karte: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+  email: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  instagram: '<rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>',
+  facebook: '<path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>',
+  angebote: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r="1" fill="currentColor"/>',
+};
 ---
 
 <!-- Quicklinks: ab 769px fix rechts am Viewport-Rand, bis 768px als Leiste am unteren Rand -->
@@ -75,7 +86,7 @@ const links = [
     >
       <!-- Icon-Box: bildet den sichtbaren 48px-Rest im Ruhezustand -->
       <span class="ql-icon" aria-hidden="true">
-        <i class={item.faClass}></i>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={ICONS[item.icon]} />
       </span>
       <!-- Label: wird im Ruhezustand durch translateX verborgen -->
       <span class="ql-label">{item.label}</span>
@@ -137,10 +148,11 @@ const links = [
     flex-shrink: 0;
   }
 
-  .ql-icon i {
-    font-size: 22px;
+  .ql-icon svg {
+    width: 22px;
+    height: 22px;
     color: #fff;
-    line-height: 1;
+    display: block;
   }
 
   /* Label rechts vom Icon */
@@ -178,7 +190,7 @@ const links = [
     .ql-btn:hover, .ql-btn:focus-visible { transform: none; background: #d9700f; }
     .ql-btn--cta .ql-label { font-weight: 700; }
     .ql-icon { width: 30px; min-width: 30px; height: 52px; }
-    .ql-icon i { font-size: 18px; }
+    .ql-icon svg { width: 18px; height: 18px; }
     .ql-label { padding: 0 4px 0 0; font-size: 13px; line-height: 52px; }
   }
 </style>

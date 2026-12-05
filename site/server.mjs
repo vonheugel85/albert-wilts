@@ -98,7 +98,8 @@ function cacheControl(urlPath, ext) {
 // CSP mit 'unsafe-inline' für Skripte und Styles: Astro 6 schreibt die Seitenskripte inline in jede Seite, dazu
 // kommen gut 2000 style-Attribute. Die Liste begrenzt trotzdem, woher nachgeladen wird: Google Analytics (erst nach
 // Einwilligung, ConsentBanner.astro), Google-Maps-Karten (iframe nach Einwilligung, kontakt, ladenverkauf, box,
-// wochenmarkt) und Font Awesome von cdnjs. Neue Fremdquelle = hier eintragen, sonst blockt der Browser sie.
+// wochenmarkt). Font Awesome von cdnjs ist seit 2026-12-05 raus (Inline-SVG). Neue Fremdquelle = hier eintragen,
+// sonst blockt der Browser sie.
 // Strikte Variante ohne 'unsafe-inline' siehe _system/web/BLUEPRINT.md, E6.
 // HSTS nur hinter HTTPS (x-forwarded-proto von Traefik) und ohne includeSubDomains: nicht jede Subdomain hat TLS.
 const SECURITY_HEADERS = {
@@ -109,8 +110,8 @@ const SECURITY_HEADERS = {
   'Content-Security-Policy': [
     "default-src 'self'",
     "script-src 'self' 'unsafe-inline' https://*.googletagmanager.com",
-    "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com",
-    "font-src 'self' https://cdnjs.cloudflare.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
     "img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com",
     "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com",
     // maps.google.com/maps?output=embed leitet auf www.google.com/maps/embed weiter
