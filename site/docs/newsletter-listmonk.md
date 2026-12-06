@@ -234,6 +234,15 @@ later". Abweichung vom Angebotsblatt: "Hausgemachter Gefluegelsalat" ohne
 weil der Betreff nicht mit "Angebote" begann; Filter seither "angebot" irgendwo
 im Betreff (fruity-notes `f3b13a2`).
 
+Fuenfte Kampagne "Wochenangebote KW 50" (Listmonk-ID 6): versendet Sonntag,
+06.12.2026, 18.00 Uhr an 924 bestaetigte Abonnenten (Listmonk fertig nach
+20 Sekunden). Kaninchenkeulen vor der Freigabe von Gefluegel nach Wild
+umgestellt (Manuel). Brevo: 924 angenommen, kein `error`, bis 18.02 Uhr 905
+zugestellt, 5 Soft Bounces, 1 Hard Bounce, 4 blockiert (Sperrliste). 28 von 31
+zurueckgestellten Mails gingen an t-online.de ("450 Please retry at a later
+time"), t-online drosselt, Brevo stellt erneut zu. Erste Kampagne mit "[Test]"
+im Betreff der Testmail.
+
 Planen per API: `PUT /api/campaigns/<id>` mit dem vollstaendigen
 Kampagnenobjekt und `send_at` als ISO-Zeit mit Offset, danach
 `PUT /api/campaigns/<id>/status` mit `{"status":"scheduled"}`. Das Feld
