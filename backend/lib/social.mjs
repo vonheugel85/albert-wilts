@@ -230,18 +230,20 @@ function storySeite(woche, titel, liste, hinweis) {
           h({ flexDirection: 'row', alignItems: 'baseline', flexShrink: 0 },
             t({ fontFamily: SANS, fontSize: 34, color: F.text, width: 170, justifyContent: 'flex-end' }, einheitKurz(a.einheit)),
             t({ fontFamily: SERIF, fontWeight: 700, fontSize: 56, color: F.preis, width: 210, justifyContent: 'flex-end' }, a.preis))))),
-    h({ padding: `16px ${RAND}px 0` },
-      hinweis
-        ? h({ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', marginBottom: 10 },
-            t({ fontFamily: SERIF, fontWeight: 700, fontSize: 40, color: F.preis, marginRight: 10 }, `${hinweis.titel}:`),
-            t({ fontFamily: SANS, fontSize: 34, color: F.text }, ohnePunkt(hinweis.beschreibung)))
-        : null,
-      t({ fontFamily: SERIF, fontWeight: 700, fontSize: 52, lineHeight: 1.1, color: F.schrift }, 'Freitag 8 bis 18 Uhr'),
-      t({ fontFamily: SERIF, fontWeight: 700, fontSize: 52, lineHeight: 1.1, color: F.schrift }, 'durchgehend geöffnet'),
-      t({ fontFamily: SANS, fontSize: 38, color: F.text, marginTop: 10 }, 'Hansestraße 4, Upgant-Schott'),
+    hinweis
+      ? h({ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', padding: `16px ${RAND}px 0` },
+          t({ fontFamily: SERIF, fontWeight: 700, fontSize: 40, color: F.preis, marginRight: 10 }, `${hinweis.titel}:`),
+          t({ fontFamily: SANS, fontSize: 34, color: F.text }, ohnePunkt(hinweis.beschreibung)))
+      : null,
+    // Fusszone wie im Karussell: fuellt den Rest bis 1920, damit unten kein weisser Streifen
+    // bleibt, egal wie viele Angebote darueber stehen (Manuel, 06.12.2026)
+    h({ flexGrow: 1, marginTop: 24, backgroundColor: F.gruenDunkel, borderTop: `3px solid ${F.orange}`, padding: `28px ${RAND}px`, justifyContent: 'center' },
+      t({ fontFamily: SERIF, fontWeight: 700, fontSize: 52, lineHeight: 1.1, color: '#fff' }, 'Freitag 8 bis 18 Uhr'),
+      t({ fontFamily: SERIF, fontWeight: 700, fontSize: 52, lineHeight: 1.1, color: '#fff' }, 'durchgehend geöffnet'),
+      t({ fontFamily: SANS, fontSize: 38, color: '#fff', marginTop: 10 }, 'Hansestraße 4, Upgant-Schott'),
       h({ flexDirection: 'row', alignItems: 'baseline', marginTop: 8 },
-        t({ fontFamily: SANS, fontSize: 34, color: F.text, marginRight: 10 }, 'Alle Angebote auch auf'),
-        t({ fontFamily: SERIF, fontWeight: 700, fontSize: 38, color: F.schrift }, 'albert-wilts.de'))));
+        t({ fontFamily: SANS, fontSize: 34, color: '#fff', marginRight: 10 }, 'Alle Angebote auch auf'),
+        t({ fontFamily: SERIF, fontWeight: 700, fontSize: 38, color: F.orange }, 'albert-wilts.de'))));
 }
 
 // ── Aufteilung ──
@@ -266,7 +268,7 @@ function verteile(mitPreis, vorraetig) {
 }
 
 function weiterText(seite, istLetzte, kartoffeln) {
-  if (istLetzte) return kartoffeln.length ? 'Weiter wischen:\nKartoffeln und Öffnung' : 'Weiter wischen:\nÖffnungszeit und Anfahrt';
+  if (istLetzte) return kartoffeln.length ? 'Weiter wischen:\nKartoffeln und Öffnungszeiten' : 'Weiter wischen:\nÖffnungszeiten und Anfahrt';
   const kategorien = [...new Set(seite.abschnitte.flatMap((ab) => ab.angebote.map((a) => a.kategorie)).filter((k) => k && k !== 'Jede Woche für Sie'))];
   if (!kategorien.length) return 'Weiter wischen:\nweitere Angebote';
   return `Weiter wischen:\n${kategorien.slice(0, 2).join(', ')}${kategorien.length > 2 ? ' und mehr' : ''}`;

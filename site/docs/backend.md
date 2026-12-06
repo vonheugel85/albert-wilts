@@ -1,6 +1,6 @@
 # Backend: Wochenangebote aus den Angebotsblättern
 
-Stand: 2026-11-29 (Social-Media-Grafiken ergänzt). Entscheidungen und Begründungen. Verfahrensdetails stehen
+Stand: 2026-12-06 (Story-Fußzone ergänzt). Entscheidungen und Begründungen. Verfahrensdetails stehen
 als Kommentar am Code in `backend/` (Kopf jeder Datei).
 
 ## Was es tut
@@ -48,6 +48,9 @@ auf der Entwurfsseite, ohne Mail und ohne eigene Freigabe (Manuel, 29.11.2026).
 - **Ohne Browser gerendert** (satori und resvg), damit der Container schlank bleibt.
 - **Fußzone fest bei y = 1090 auf allen Karussellseiten.** Nebeneinander im Karussell
   müssen Linie und Fläche durchlaufen; die Vorschau zeigt die Seiten deshalb als Streifen.
+- **Story mit Fußzone bis zum unteren Rand.** Kontakt und Öffnungszeit stehen in der
+  dunkelgrünen Zone, die den Rest füllt. Vorher blieb je nach Angebotszahl unten ein
+  weißer Streifen (Manuel, 06.12.2026).
 
 ## Übergang bis zum DNS-Eintrag (seit 29.11.2026)
 
