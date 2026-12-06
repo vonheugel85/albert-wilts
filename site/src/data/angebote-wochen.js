@@ -6,73 +6,73 @@
 export const wochen = [
   {
     zeitraum: {
-      von: "2026-12-01",
-      bis: "2026-12-05",
-      label: "Gültig vom 1. bis 5. Dezember 2026"
+      von: "2026-12-08",
+      bis: "2026-12-12",
+      label: "Gültig vom 8. bis 12. Dezember 2026"
     },
     mittagsgericht: {
       id: "mittagsgericht",
       badge: "Mittagsgericht am Freitag",
-      titel: "Gebratene Schweine-Koteletts",
+      titel: "Gebratene Party-Schnitzel",
       beschreibung: "Frisch gebraten im Ladenverkauf, ideal für die Mittagspause.",
-      preis: "2,90 €",
+      preis: "1,90 €",
       einheit: "pro Stück",
       orte: [
         "laden"
       ],
-      detail: "Gebratene Schweinekoteletts direkt zum Mitnehmen. Am Freitag frisch im Ladenverkauf, solange der Vorrat reicht.",
+      detail: "Gebratene Party-Schnitzel direkt zum Mitnehmen. Am Freitag frisch im Ladenverkauf, solange der Vorrat reicht.",
       hinweis: "Tipp für die Mittagspause: am besten vorbestellen unter 04934 91060."
     },
     angebote: [
       {
-        id: "oldenburger-ente",
-        kategorie: "Geflügel",
-        titel: "Oldenburger Ente",
-        beschreibung: "Tiefgefroren, rund 2100 bis 2200 g schwer.",
-        preis: "10,00 €",
-        einheit: "pro Stück",
-        orte: [
-          "laden",
-          "markt"
-        ],
-        detail: "Ganze Oldenburger Ente, tiefgefroren, mit einem Gewicht von rund 2100 bis 2200 g. Ein klassischer Braten für die Adventszeit."
-      },
-      {
-        id: "haehnchen-koteletts",
-        kategorie: "Geflügel",
-        titel: "Frische Hähnchen-Koteletts",
-        beschreibung: "Saftige Hähnchenoberkeulen, fertig gewürzt.",
-        preis: "5,90 €",
+        id: "kaninchenkeulen",
+        kategorie: "Wild",
+        titel: "Kaninchenkeulen",
+        beschreibung: "Tiefgefrorene Hinterläufe vom Kaninchen.",
+        preis: "14,90 €",
         einheit: "pro kg",
         orte: [
           "laden",
           "markt"
         ],
-        detail: "Saftige Hähnchenoberkeulen, fertig gewürzt. Nur noch ab in die Pfanne oder in den Ofen."
+        detail: "Kaninchenkeulen aus den Hinterläufen, tiefgefroren. Gut geeignet zum Schmoren für ein Festtagsessen."
       },
       {
-        id: "rindergulasch",
+        id: "putenoberkeule",
+        kategorie: "Geflügel",
+        titel: "Frische Putenoberkeule",
+        beschreibung: "Frische Oberkeule von der Pute.",
+        preis: "7,50 €",
+        einheit: "pro kg",
+        orte: [
+          "laden",
+          "markt"
+        ],
+        detail: "Frische Putenoberkeule, im Ladenverkauf und auf den Wochenmärkten erhältlich. Gut geeignet als Braten aus dem Ofen."
+      },
+      {
+        id: "rinderrouladen",
         kategorie: "Rind",
-        titel: "Frisches Rindergulasch",
-        beschreibung: "Zartes Gulasch aus der vorderen Rinderkeule.",
-        preis: "19,90 €",
+        titel: "Frische Rinderrouladen",
+        beschreibung: "Aus der Rinderoberschale geschnitten.",
+        preis: "17,90 €",
         einheit: "pro kg",
         orte: [
           "laden"
         ],
-        detail: "Zartes Rindergulasch aus dem vorderen Teil der Rinderkeule. Ideal zum langsamen Schmoren."
+        detail: "Frische Rinderrouladen, aus der Oberschale vom Rind geschnitten. Klassisch gefüllt und lange geschmort."
       },
       {
-        id: "torfstecherbraten",
+        id: "schweine-backschinken",
         kategorie: "Schwein",
-        titel: "Frischer Torfstecherbraten",
-        beschreibung: "Saftiger Schweinenackenbraten, fertig gepökelt.",
+        titel: "Frischer Schweine-Backschinken",
+        beschreibung: "Saftige Schweineunterschale, fertig gepökelt.",
         preis: "7,95 €",
         einheit: "pro kg",
         orte: [
           "laden"
         ],
-        detail: "Saftiger Schweinenackenbraten, fertig gepökelt. Bereit für den Ofen."
+        detail: "Saftige Schweineunterschale, fertig gepökelt. Bereit für den Ofen."
       },
       {
         id: "wildfleisch",
@@ -145,8 +145,8 @@ export const wochen = [
           "laden",
           "markt"
         ],
-        detail: "Frische Hähnchenkeulen, jede Woche im Angebot. Ideal zum Braten im Ofen oder in der Pfanne.",
-        dauerhaft: true
+        dauerhaft: true,
+        detail: "Frische Hähnchenkeulen, jede Woche im Angebot. Ideal zum Braten im Ofen oder in der Pfanne."
       }
     ]
   }
