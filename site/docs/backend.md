@@ -1,6 +1,6 @@
 # Backend: Wochenangebote aus den Angebotsblättern
 
-Stand: 2026-12-06 (Story: Aufbau für die Facebook-Vorschau begründet). Entscheidungen und Begründungen. Verfahrensdetails stehen
+Stand: 2026-12-06 (Story an die Facebook-Vorschau angepasst). Entscheidungen und Begründungen. Verfahrensdetails stehen
 als Kommentar am Code in `backend/` (Kopf jeder Datei).
 
 ## Was es tut
@@ -48,10 +48,13 @@ auf der Entwurfsseite, ohne Mail und ohne eigene Freigabe (Manuel, 29.11.2026).
 - **Ohne Browser gerendert** (satori und resvg), damit der Container schlank bleibt.
 - **Fußzone fest bei y = 1090 auf allen Karussellseiten.** Nebeneinander im Karussell
   müssen Linie und Fläche durchlaufen; die Vorschau zeigt die Seiten deshalb als Streifen.
-- **Story kompakt von oben, weißer Rest unten ist Absicht.** Facebook zeigt die Story in
-  der Vorschau beschnitten, der Inhalt muss oben im sichtbaren Teil bleiben. Eine grüne
-  Fußzone bis zum Rand schob Kontakt und Öffnungszeit nach unten aus der Vorschau und
-  wurde am selben Tag zurückgenommen (Manuel, 06.12.2026).
+- **Story: Text endet immer bei y = 1690.** Facebook zeigt die Story im Feed mittig
+  beschnitten, gemessen an einer Vorschau vom 06.12.2026 sichtbar y = 206 bis 1714. Unten
+  bleibt deshalb ein fester weißer Rand, das Foto oben gibt je nach Angebotszahl nach.
+  Vorher lief der Text bis etwa 1735 und albert-wilts.de fiel aus der Vorschau. Eine grüne
+  Fußzone bis zum Rand war am selben Tag ein Fehlversuch (Manuel, 06.12.2026).
+  Die Öffnungszeit steht in der Story im Datumsband („Freitag, 11. Dezember, 8 bis
+  18 Uhr“), unten nur noch Adresse und albert-wilts.de.
 
 ## Übergang bis zum DNS-Eintrag (seit 29.11.2026)
 

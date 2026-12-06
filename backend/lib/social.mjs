@@ -203,19 +203,26 @@ function schlussSeite(tag, kartoffeln) {
       t({ fontFamily: SANS, fontSize: 32, lineHeight: 1.4, color: F.text }, 'direkt per E-Mail erhalten')));
 }
 
+// Facebook zeigt die Story im Feed nur mittig beschnitten: gemessen an einer Vorschau vom
+// 06.12.2026 sichtbar y = 206 bis 1714 von 1920 (500 px breit, 698 px hoch). Deshalb endet
+// der Text immer bei STORY_TEXT_ENDE, egal wie viele Angebote es sind; das Foto oben nimmt
+// den Unterschied auf, sein oberer Rand darf in der Vorschau fehlen.
+const STORY_TEXT_ENDE = 1690;
+
 function storySeite(woche, titel, liste, hinweis) {
   const m = woche.mittagsgericht;
   return h({ width: 1080, height: 1920, backgroundColor: '#fff' },
-    h({ height: 560, position: 'relative' },
-      img(bilder().fotoStory, 1080, 560, { position: 'absolute', top: 0, left: 0 }),
-      h({ position: 'absolute', top: 0, left: 0, width: 1080, height: 560, backgroundImage: 'linear-gradient(180deg, rgba(20,24,18,0) 45%, rgba(20,24,18,0.45) 100%)' }),
+    h({ flexGrow: 1, flexShrink: 1, position: 'relative', overflow: 'hidden' },
+      img(bilder().fotoStory, 1080, 559, { position: 'absolute', top: 0, left: 0, width: 1080, height: '100%', objectFit: 'cover' }),
+      h({ position: 'absolute', top: 0, left: 0, width: 1080, height: '100%', backgroundImage: 'linear-gradient(180deg, rgba(20,24,18,0) 45%, rgba(20,24,18,0.45) 100%)' }),
       img(bilder().wortmarke, 420, 104, { position: 'absolute', left: RAND, bottom: 40 })),
-    h({ padding: `18px ${RAND}px 14px` },
+    h({ padding: `18px ${RAND}px 14px`, flexShrink: 0 },
       t({ fontFamily: SERIF, fontWeight: 700, fontSize: 84, lineHeight: 1.0, color: F.schrift }, titel)),
-    h({ height: 96, backgroundColor: F.orange, justifyContent: 'center', padding: `0 ${RAND}px` },
-      t({ fontFamily: SERIF, fontWeight: 700, fontSize: 50, color: '#fff' }, ladentag(woche.zeitraum))),
+    // Oeffnungszeit steht mit im Datumsband (Manuel, 06.12.2026)
+    h({ height: 96, backgroundColor: F.orange, justifyContent: 'center', padding: `0 ${RAND}px`, flexShrink: 0 },
+      t({ fontFamily: SERIF, fontWeight: 700, fontSize: 50, color: '#fff' }, `${ladentag(woche.zeitraum)}, 8 bis 18 Uhr`)),
     m
-      ? h({ backgroundColor: F.gruen, padding: `14px ${RAND}px 12px` },
+      ? h({ backgroundColor: F.gruen, padding: `14px ${RAND}px 12px`, flexShrink: 0 },
           t({ fontFamily: SANS, fontSize: 34, color: '#fff' }, 'Mittagsgericht'),
           h({ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
             t({ fontFamily: SERIF, fontWeight: 700, fontSize: 48, lineHeight: 1.15, color: '#fff', flexShrink: 1, maxWidth: 600 }, m.titel),
@@ -223,29 +230,26 @@ function storySeite(woche, titel, liste, hinweis) {
               t({ fontFamily: SANS, fontSize: 34, color: '#fff', marginRight: 26 }, einheitKurz(m.einheit)),
               t({ fontFamily: SERIF, fontWeight: 700, fontSize: 72, color: F.orange }, m.preis))))
       : null,
-    h({ padding: `4px ${RAND}px 0` },
+    h({ padding: `4px ${RAND}px 0`, flexShrink: 0 },
       ...liste.map((a) =>
         h({ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', borderBottom: `1.5px solid ${F.linie}`, padding: '6px 0 2px' },
           t({ fontFamily: SERIF, fontWeight: 700, fontSize: 38, color: F.schrift, flexShrink: 1 }, a.titel),
           h({ flexDirection: 'row', alignItems: 'baseline', flexShrink: 0 },
             t({ fontFamily: SANS, fontSize: 34, color: F.text, width: 170, justifyContent: 'flex-end' }, einheitKurz(a.einheit)),
             t({ fontFamily: SERIF, fontWeight: 700, fontSize: 56, color: F.preis, width: 210, justifyContent: 'flex-end' }, a.preis))))),
-    // Alles kompakt untereinander, der weisse Rest unten ist Absicht: Facebook zeigt die
-    // Story in der Vorschau beschnitten, der Inhalt muss oben im sichtbaren Teil bleiben.
-    // Eine Fusszone bis zum Rand (Versuch 06.12.2026) schob Kontakt und Text nach unten
-    // aus der Vorschau (Manuel, 06.12.2026).
-    h({ padding: `16px ${RAND}px 0` },
+    // Kein Hintergrund bis zum Rand: Eine gruene Fusszone (Versuch 06.12.2026) schob Kontakt
+    // und Oeffnungszeit aus der Facebook-Vorschau (Manuel, 06.12.2026).
+    h({ padding: `16px ${RAND}px 0`, flexShrink: 0 },
       hinweis
         ? h({ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', marginBottom: 10 },
             t({ fontFamily: SERIF, fontWeight: 700, fontSize: 40, color: F.preis, marginRight: 10 }, `${hinweis.titel}:`),
             t({ fontFamily: SANS, fontSize: 34, color: F.text }, ohnePunkt(hinweis.beschreibung)))
         : null,
-      t({ fontFamily: SERIF, fontWeight: 700, fontSize: 52, lineHeight: 1.1, color: F.schrift }, 'Freitag 8 bis 18 Uhr'),
-      t({ fontFamily: SERIF, fontWeight: 700, fontSize: 52, lineHeight: 1.1, color: F.schrift }, 'durchgehend geöffnet'),
-      t({ fontFamily: SANS, fontSize: 38, color: F.text, marginTop: 10 }, 'Hansestraße 4, Upgant-Schott'),
+      t({ fontFamily: SANS, fontSize: 38, color: F.text }, 'Hansestraße 4, Upgant-Schott'),
       h({ flexDirection: 'row', alignItems: 'baseline', marginTop: 8 },
         t({ fontFamily: SANS, fontSize: 34, color: F.text, marginRight: 10 }, 'Alle Angebote auch auf'),
-        t({ fontFamily: SERIF, fontWeight: 700, fontSize: 38, color: F.schrift }, 'albert-wilts.de'))));
+        t({ fontFamily: SERIF, fontWeight: 700, fontSize: 38, color: F.schrift }, 'albert-wilts.de'))),
+    h({ height: 1920 - STORY_TEXT_ENDE, flexShrink: 0 }));
 }
 
 // ── Aufteilung ──
