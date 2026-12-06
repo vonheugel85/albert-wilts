@@ -1,6 +1,6 @@
 # Backend: Wochenangebote aus den Angebotsblättern
 
-Stand: 2026-12-06 (Story-Fußzone ergänzt). Entscheidungen und Begründungen. Verfahrensdetails stehen
+Stand: 2026-12-06 (Story: Aufbau für die Facebook-Vorschau begründet). Entscheidungen und Begründungen. Verfahrensdetails stehen
 als Kommentar am Code in `backend/` (Kopf jeder Datei).
 
 ## Was es tut
@@ -48,9 +48,10 @@ auf der Entwurfsseite, ohne Mail und ohne eigene Freigabe (Manuel, 29.11.2026).
 - **Ohne Browser gerendert** (satori und resvg), damit der Container schlank bleibt.
 - **Fußzone fest bei y = 1090 auf allen Karussellseiten.** Nebeneinander im Karussell
   müssen Linie und Fläche durchlaufen; die Vorschau zeigt die Seiten deshalb als Streifen.
-- **Story mit Fußzone bis zum unteren Rand.** Kontakt und Öffnungszeit stehen in der
-  dunkelgrünen Zone, die den Rest füllt. Vorher blieb je nach Angebotszahl unten ein
-  weißer Streifen (Manuel, 06.12.2026).
+- **Story kompakt von oben, weißer Rest unten ist Absicht.** Facebook zeigt die Story in
+  der Vorschau beschnitten, der Inhalt muss oben im sichtbaren Teil bleiben. Eine grüne
+  Fußzone bis zum Rand schob Kontakt und Öffnungszeit nach unten aus der Vorschau und
+  wurde am selben Tag zurückgenommen (Manuel, 06.12.2026).
 
 ## Übergang bis zum DNS-Eintrag (seit 29.11.2026)
 
