@@ -1,6 +1,6 @@
 # Newsletter: eigene Listmonk-Instanz
 
-Stand: 2026-11-30 (Kampagne KW 49 ergaenzt). Entscheidungen und Begruendungen, keine Zustandsliste.
+Stand: 2026-12-06 (Testmail mit [Test] markiert). Entscheidungen und Begruendungen, keine Zustandsliste.
 
 ## Warum eine eigene Instanz
 
@@ -157,8 +157,10 @@ Angebotsblaetter und gibt frei. Verfahrensdetails stehen am Skript
 3. **Kampagne anlegen.** `POST /api/campaigns`: Name "Wochenangebote KW nn",
    Liste 3, Template 5, Absender `Albert Wilts <info@albert-wilts.de>`,
    Betreff nach dem Muster "Unsere Angebote vom ... bis ..., mit X und Y".
-4. **Testmail und Freigabe.** `POST /api/campaigns/<id>/test` an Manuel.
-   Geplant wird erst nach seiner Freigabe.
+4. **Testmail und Freigabe.** `POST /api/campaigns/<id>/test` an Manuel, Betreff
+   mit "[Test] " davor (nur im Test-Aufruf, Listmonk speichert ihn nicht in der
+   Kampagne). Ohne Markierung sah die Testmail aus wie der echte Versand
+   (Manuel, 06.12.2026). Geplant wird erst nach seiner Freigabe.
 5. **Planen.** Termin nennt Manuel (bisher KW 46 Dienstag 9.05 Uhr, KW 47
    Sonntag 18 Uhr vor der Angebotswoche). API-Aufrufe siehe unten.
 6. **Versandkontrolle.** Nach dem Start `sent` gegen `to_send` in Listmonk,
