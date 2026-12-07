@@ -27,6 +27,7 @@
  *   Keepalive: woechentliche Leseabfrage, damit der Schluessel nicht nach 90 Tagen Inaktivitaet verfaellt.
  *   Schutz: Honeypot-Feld _gotcha, Spampunkte (Zeitfalle _ts und Links im Freitext, siehe spamPunkte),
  *           Groessenlimit 32 KB, Ratenbegrenzung 8 Anfragen je IP und 10 Minuten,
+ *           Notbremse gegen Mail-Bombing (Versandgrenzen, eine Newsletter-Bestaetigung je Adresse und Tag, siehe VERSAND),
  *   Pflichtfelder und E-Mail-Format je Formulartyp. Antwort JSON bei Accept: application/json,
  *   sonst eine kleine HTML-Bestaetigungsseite (Formular ohne JavaScript).
  *
@@ -204,6 +205,51 @@ function rateOk(ip) {
   if (rateMap.size > 5000) for (const [k, v] of rateMap) if (!v.length || now - v[v.length - 1] > FORM.rateWindowMs) rateMap.delete(k);
   return true;
 }
+// Notbremse gegen Mail-Bombing (2026-12-07). Seit 05.12.2026 traegt ein Bot fremde Adressen in Kontakt- und
+// Newsletterformular ein, damit deren Postfaecher mit Bestaetigungsmails volllaufen: am 07.12. 88 Kontaktmails
+// ("Test"/"Test") und 242 Bestaetigungsmails ueber Brevo, bei sonst null bis fuenf am Tag. Er besteht Origin- und
+// Zeitpruefung und kommt von wechselnden IPs, deshalb greifen hier drei Grenzen, die nicht an der IP haengen:
+//   1. dieselbe Adresse loest hoechstens eine Newsletter-Bestaetigung in 24 Stunden aus (Gmail-Punkte und +Zusatz
+//      zaehlen nicht, der Bot nutzte eine Adresse in bis zu neun Punkt-Varianten). Nur Newsletter: eine zweite
+//      Kontaktnachricht desselben Menschen am selben Tag ist normal und darf nicht still verschwinden,
+//   2. jedes Ziel (Brevo-Mail, Listmonk-Anmeldung) sendet hoechstens VERSAND.proStunde bzw. VERSAND.proTag.
+//      Darueber bekommt der Besucher die Bitte, anzurufen oder zu mailen, statt einer stillen Bestaetigung,
+//   3. Nachricht nur "Test" wird still verworfen. Wer das Formular selbst testet: anderen Text schreiben.
+// Die Grenzen liegen im Speicher und beginnen nach einem Neustart neu. Das reicht als Bremse, sie ersetzen kein Captcha.
+const VERSAND = {
+  proStunde: 6,      // echter Hoechstwert vor dem Angriff: drei Kontaktmails oder 15 Anmeldungen an einem Tag
+  proTag: 25,
+  sperreAdresseMs: 24 * 60 * 60 * 1000,
+};
+const versandLog = { brevo: [], listmonk: [] }; // ziel -> [timestamps]
+const adressLog = new Map();                     // `${formular}:${adresse}` -> timestamp
+function adresseNormal(email) {
+  let [lokal, domain] = String(email).toLowerCase().split('@');
+  if (domain === 'googlemail.com') domain = 'gmail.com';
+  lokal = lokal.split('+')[0];
+  if (domain === 'gmail.com') lokal = lokal.replace(/\./g, '');
+  return `${lokal}@${domain}`;
+}
+function adresseFrei(formular, email) {
+  const now = Date.now();
+  const key = `${formular}:${adresseNormal(email)}`;
+  const zuletzt = adressLog.get(key);
+  if (zuletzt && now - zuletzt < VERSAND.sperreAdresseMs) return false;
+  adressLog.set(key, now);
+  if (adressLog.size > 20000) for (const [k, t] of adressLog) if (now - t >= VERSAND.sperreAdresseMs) adressLog.delete(k);
+  return true;
+}
+function versandFrei(ziel) {
+  const now = Date.now();
+  const list = versandLog[ziel].filter((t) => now - t < 24 * 60 * 60 * 1000);
+  versandLog[ziel] = list;
+  const stunde = list.filter((t) => now - t < 60 * 60 * 1000).length;
+  if (stunde >= VERSAND.proStunde || list.length >= VERSAND.proTag) return false;
+  list.push(now);
+  return true;
+}
+const nurTest = (d) => /^\s*test\s*[.!]?\s*$/i.test(d.nachricht || '');
+
 // Spamerkennung (F9, 2026-10-27). Am 27.10.2026 kam vier Stunden nach dem Livegang Linkspam
 // ueber /kontakt/ durch: der Honeypot greift nur bei Bots, die blind alle Felder ausfuellen.
 // Einzelne Signale sind zu unscharf fuer eine harte Ablehnung, deshalb Punkte ab SPAM.schwelle.
@@ -300,6 +346,20 @@ async function handleFormular(req, res) {
   const fehlt = def.pflicht.filter((k) => !d[k]);
   if (fehlt.length) return antwort(req, res, 422, false, 'Bitte füllen Sie alle Pflichtfelder aus.', zurueck);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email || '')) return antwort(req, res, 422, false, 'Bitte geben Sie eine gültige E-Mail-Adresse an.', zurueck);
+  // Notbremse, siehe VERSAND
+  if (d.formular === 'kontakt' && nurTest(d)) {
+    console.warn('formular: Nachricht nur "Test", verworfen', ip);
+    return antwort(req, res, 200, true, def.danke, zurueck);
+  }
+  if (d.formular === 'newsletter' && !adresseFrei(d.formular, d.email)) {
+    console.warn('newsletter: Adresse in den letzten 24 Stunden schon angemeldet, keine neue Bestaetigung', ip);
+    return antwort(req, res, 200, true, def.danke, zurueck);
+  }
+  const ziel = def.ziel === 'listmonk' ? 'listmonk' : 'brevo';
+  if (!versandFrei(ziel)) {
+    console.warn(`formular: Versandgrenze ${ziel} erreicht (${VERSAND.proStunde}/h, ${VERSAND.proTag}/Tag), ${d.formular} nicht gesendet`, ip);
+    return antwort(req, res, 503, false, fallback, zurueck);
+  }
   if (def.ziel === 'listmonk') {
     if (!LISTMONK.url || !LISTMONK.liste) { console.error('newsletter: LISTMONK_URL oder LISTMONK_LIST_UUID fehlt'); return antwort(req, res, 503, false, fallback, zurueck); }
     const name = (d.email || '').split('@')[0];
