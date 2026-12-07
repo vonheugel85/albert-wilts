@@ -25,7 +25,7 @@
  *     LISTMONK_URL     Basis-URL der Listmonk-Instanz; nur fuer die Newsletter-Anmeldung
  *     LISTMONK_LIST_UUID  UUID der Liste, in die eingetragen wird (Double-Opt-in dort einstellen)
  *   Keepalive: woechentliche Leseabfrage, damit der Schluessel nicht nach 90 Tagen Inaktivitaet verfaellt.
- *   Schutz: Honeypot-Feld _gotcha, Spampunkte (Zeitfalle _ts und Links im Freitext, siehe spamPunkte),
+ *   Schutz: Honeypot-Felder _gotcha und geburtstag, Spampunkte (Zeitfalle _ts und Links im Freitext, siehe spamPunkte),
  *           Groessenlimit 32 KB, Ratenbegrenzung 8 Anfragen je IP und 10 Minuten,
  *           Notbremse gegen Mail-Bombing (Versandgrenzen, eine Newsletter-Bestaetigung je Adresse und Tag, siehe VERSAND),
  *   Pflichtfelder und E-Mail-Format je Formulartyp. Antwort JSON bei Accept: application/json,
@@ -336,6 +336,12 @@ async function handleFormular(req, res) {
   const def = Object.hasOwn(FORMULARE, d.formular) ? FORMULARE[d.formular] : null;
   if (!def) return antwort(req, res, 400, false, fallback, zurueck);
   if (d._gotcha) return antwort(req, res, 200, true, def.danke, zurueck); // Honeypot: still bestaetigen, nichts senden
+  // Zweiter Honeypot mit plausiblem Namen (2026-12-07): _gotcha ist der bekannte Formspree-Name, den Bots auslassen.
+  // Das Feld "geburtstag" ist fuer Menschen unsichtbar (sub-form-hp), ein Bot, der Formulare ausfuellt, haelt es fuer echt.
+  if (d.geburtstag) {
+    console.warn(`${d.formular}: Honeypot geburtstag ausgefuellt, verworfen`, ip);
+    return antwort(req, res, 200, true, def.danke, zurueck);
+  }
   // Wie beim Honeypot still bestaetigen: der Absender soll nicht erfahren, woran die Erkennung haengt,
   // sonst probiert der naechste Versuch gezielt daran vorbei.
   const bewertung = spamPunkte(d, { ohneOrigin: !origin });
