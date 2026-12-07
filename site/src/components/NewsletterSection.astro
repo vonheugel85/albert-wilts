@@ -29,6 +29,12 @@
         />
         <button type="submit" class="nl-btn">Anmelden</button>
       </div>
+      <div class="nl-namen">
+        <label for="nl-vorname" class="sr-only">Vorname</label>
+        <input id="nl-vorname" type="text" name="vorname" placeholder="Vorname" class="nl-namen-input" autocomplete="given-name" maxlength="80" required />
+        <label for="nl-nachname" class="sr-only">Nachname</label>
+        <input id="nl-nachname" type="text" name="nachname" placeholder="Nachname" class="nl-namen-input" autocomplete="family-name" maxlength="80" required />
+      </div>
       <p class="nl-hinweis">Sie erhalten eine E-Mail zur Bestätigung. Kein Spam, Abmeldung jederzeit möglich. Es gilt unsere <a href="/datenschutz">Datenschutzerklärung</a>.</p>
       <p class="nl-hinweis sub-form-status" data-formular-status role="alert" hidden></p>
     </form>

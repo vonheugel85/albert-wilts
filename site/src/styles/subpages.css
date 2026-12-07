@@ -491,6 +491,17 @@
 .sub-form-status--ok { color: #2F5A2A; background: #EDF1EA; }
 .sub-form-status--fehler { color: #B23B2E; background: #FBECEA; }
 .nl-form .sub-form-status { margin-top: 10px; }
+/* Vor- und Nachname im Newsletter-Formular (2026-12-07, gegen Mail-Bombing): erscheinen erst, wenn jemand
+   ins Formular klickt. Ein Bot, der nur das E-Mail-Feld fuellt, scheitert an den Pflichtfeldern (server.mjs).
+   :focus-within oeffnet auch ohne JavaScript, die Klasse ist-offen (BaseLayout) haelt danach offen. */
+.nl-namen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 460px; max-height: 0; opacity: 0; overflow: hidden; margin-top: 0; transition: max-height 0.25s ease-out, opacity 0.2s ease-out, margin-top 0.25s ease-out; }
+.nl-form .nl-namen { margin-left: auto; margin-right: auto; }
+form:focus-within > .nl-namen, form.ist-offen > .nl-namen { max-height: 80px; opacity: 1; margin-top: 10px; }
+.nl-namen-input { width: 100%; min-width: 0; height: 56px; padding: 0 22px; box-sizing: border-box; font-family: var(--font-sans); font-size: 17px; line-height: 28px; color: #3B3C42; background: #fff; border: 1px solid #CFD8CB; border-radius: 28px; }
+.nl-namen-input::placeholder { color: #8a8a8a; }
+.nl-namen-input:focus { outline: none; border-color: #4F7146; box-shadow: 0 0 0 2px rgba(79, 113, 70, 0.2); }
+@media (max-width: 480px) { .nl-namen { max-width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .nl-namen { transition: none; } }
 
 .sub-people { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
 .sub-portrait { aspect-ratio: 4 / 5; overflow: hidden; border-radius: 6px; }

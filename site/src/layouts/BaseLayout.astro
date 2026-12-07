@@ -191,6 +191,8 @@ const extraJsonLd = jsonLd
       for (const form of document.querySelectorAll<HTMLFormElement>('form[data-formular]')) {
         const status = form.querySelector<HTMLElement>('[data-formular-status]');
         const knopf = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+        // Newsletter: Namensfelder bleiben offen, sobald jemand einmal im Formular war (siehe .nl-namen)
+        form.addEventListener('focusin', () => form.classList.add('ist-offen'));
         form.addEventListener('submit', async (e) => {
           e.preventDefault();
           if (!form.reportValidity()) return;

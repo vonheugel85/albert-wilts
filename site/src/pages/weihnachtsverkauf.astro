@@ -150,6 +150,12 @@ const jsonLd = {
             <input id="wv-email" type="email" name="email" placeholder="E-Mail-Adresse" class="wv-form-input" autocomplete="email" required />
             <button type="submit" class="wv-form-btn">Anmelden</button>
           </div>
+          <div class="nl-namen">
+            <label for="wv-vorname" class="sr-only">Vorname</label>
+            <input id="wv-vorname" type="text" name="vorname" placeholder="Vorname" class="nl-namen-input" autocomplete="given-name" maxlength="80" required />
+            <label for="wv-nachname" class="sr-only">Nachname</label>
+            <input id="wv-nachname" type="text" name="nachname" placeholder="Nachname" class="nl-namen-input" autocomplete="family-name" maxlength="80" required />
+          </div>
           <p class="wv-form-hinweis">Sie erhalten eine E-Mail zur Bestätigung. Kein Spam, Abmeldung jederzeit möglich. Es gilt unsere <a href="/datenschutz">Datenschutzerklärung</a>.</p>
           <p class="wv-form-hinweis sub-form-status" data-formular-status role="alert" hidden></p>
         </form>
@@ -456,6 +462,7 @@ const jsonLd = {
     .wv-dank-bild { order: -1; }
     .wv-dank-bild img { max-width: 300px; }
     .wv-form-row { max-width: 100%; }
+    .wv-form .nl-namen { max-width: 100%; }
     .wv-chips { margin-top: -28px; }
     .wv-chips li { font-size: 18px; padding: 6px 16px; }
     .wv-bestellwege { grid-template-columns: 1fr; }

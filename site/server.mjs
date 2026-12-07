@@ -190,7 +190,7 @@ const FORMULARE = {
   },
   newsletter: {
     betreff: () => 'Newsletter-Anmeldung über die Website',
-    pflicht: ['email'],
+    pflicht: ['email', 'vorname', 'nachname'], // Namen seit 2026-12-07, siehe .nl-namen in subpages.css
     felder: [['email', 'E-Mail']],
     danke: 'Fast geschafft. Wir haben Ihnen eine E-Mail geschickt, bitte bestätigen Sie darin Ihre Anmeldung.',
     ziel: 'listmonk',
@@ -214,7 +214,8 @@ function rateOk(ip) {
 //      Kontaktnachricht desselben Menschen am selben Tag ist normal und darf nicht still verschwinden,
 //   2. jedes Ziel (Brevo-Mail, Listmonk-Anmeldung) sendet hoechstens VERSAND.proStunde bzw. VERSAND.proTag.
 //      Darueber bekommt der Besucher die Bitte, anzurufen oder zu mailen, statt einer stillen Bestaetigung,
-//   3. Nachricht nur "Test" wird still verworfen. Wer das Formular selbst testet: anderen Text schreiben.
+//   3. Nachricht nur "Test" (Kontakt) oder Vor- bzw. Nachname "Test" (Newsletter) wird still verworfen.
+//      Wer das Formular selbst testet: anderen Text schreiben.
 // Die Grenzen liegen im Speicher und beginnen nach einem Neustart neu. Das reicht als Bremse, sie ersetzen kein Captcha.
 const VERSAND = {
   proStunde: 6,      // echter Hoechstwert vor dem Angriff: drei Kontaktmails oder 15 Anmeldungen an einem Tag
@@ -344,11 +345,14 @@ async function handleFormular(req, res) {
   }
   if (!rateOk(ip)) return antwort(req, res, 429, false, 'Zu viele Anfragen in kurzer Zeit. Bitte versuchen Sie es in ein paar Minuten erneut.', zurueck);
   const fehlt = def.pflicht.filter((k) => !d[k]);
-  if (fehlt.length) return antwort(req, res, 422, false, 'Bitte füllen Sie alle Pflichtfelder aus.', zurueck);
+  if (fehlt.length) {
+    if (d.formular === 'newsletter') console.warn(`newsletter: Pflichtfeld fehlt (${fehlt.join(', ')}), abgewiesen`, ip);
+    return antwort(req, res, 422, false, 'Bitte füllen Sie alle Pflichtfelder aus.', zurueck);
+  }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email || '')) return antwort(req, res, 422, false, 'Bitte geben Sie eine gültige E-Mail-Adresse an.', zurueck);
   // Notbremse, siehe VERSAND
-  if (d.formular === 'kontakt' && nurTest(d)) {
-    console.warn('formular: Nachricht nur "Test", verworfen', ip);
+  if ((d.formular === 'kontakt' && nurTest(d)) || (d.formular === 'newsletter' && [d.vorname, d.nachname].some((n) => /^\s*test\s*$/i.test(n)))) {
+    console.warn(`${d.formular}: nur "Test" eingetragen, verworfen`, ip);
     return antwort(req, res, 200, true, def.danke, zurueck);
   }
   if (d.formular === 'newsletter' && !adresseFrei(d.formular, d.email)) {
@@ -362,7 +366,7 @@ async function handleFormular(req, res) {
   }
   if (def.ziel === 'listmonk') {
     if (!LISTMONK.url || !LISTMONK.liste) { console.error('newsletter: LISTMONK_URL oder LISTMONK_LIST_UUID fehlt'); return antwort(req, res, 503, false, fallback, zurueck); }
-    const name = (d.email || '').split('@')[0];
+    const name = `${d.vorname} ${d.nachname}`.slice(0, 160);
     try {
       const r = await fetch(`${LISTMONK.url}/api/public/subscription`, {
         method: 'POST',
