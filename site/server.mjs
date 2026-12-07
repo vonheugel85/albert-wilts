@@ -25,7 +25,7 @@
  *     LISTMONK_URL     Basis-URL der Listmonk-Instanz; nur fuer die Newsletter-Anmeldung
  *     LISTMONK_LIST_UUID  UUID der Liste, in die eingetragen wird (Double-Opt-in dort einstellen)
  *   Keepalive: woechentliche Leseabfrage, damit der Schluessel nicht nach 90 Tagen Inaktivitaet verfaellt.
- *   Schutz: Honeypot-Felder _gotcha und geburtstag, Spampunkte (Zeitfalle _ts und Links im Freitext, siehe spamPunkte),
+ *   Schutz: Rechenzentrums-Sperre (siehe RZ), Honeypot-Felder _gotcha und geburtstag, Spampunkte (Zeitfalle _ts und Links im Freitext, siehe spamPunkte),
  *           Groessenlimit 32 KB, Ratenbegrenzung 8 Anfragen je IP und 10 Minuten,
  *           Notbremse gegen Mail-Bombing (Versandgrenzen, eine Newsletter-Bestaetigung je Adresse und Tag, siehe VERSAND),
  *   Pflichtfelder und E-Mail-Format je Formulartyp. Antwort JSON bei Accept: application/json,
@@ -251,6 +251,64 @@ function versandFrei(ziel) {
 }
 const nurTest = (d) => /^\s*test\s*[.!]?\s*$/i.test(d.nachricht || '');
 
+// Rechenzentrums-Sperre (2026-12-07). Der Bot vom Dezember kam von gemieteten Servern: 78 von 88 Einsendungen aus
+// einem Netz von Eternity Networks, der Rest ueberwiegend Vultr. Echte Kunden schreiben ueber DSL, Kabel, Glasfaser
+// oder Mobilfunk. Formulare aus den Netzen in RZ.asn werden abgewiesen, mit der Bitte anzurufen oder zu mailen.
+// Daten: iptoasn.com (Public Domain, PDDL), einmal beim Start und dann taeglich geladen. Gesucht wird lokal, die IP
+// des Besuchers verlaesst den Server nicht. Laedt die Liste nicht, ruht die Sperre (Logzeile), Formulare gehen weiter.
+// Bewusst NICHT gesperrt: Akamai (36183), Cloudflare (13335), Fastly (54113). Ueber sie laeuft Apples iCloud Private
+// Relay, damit wuerden iPhone-Nutzer gesperrt. Nur IPv4, die Datei deckt IPv6 nicht ab.
+// Namen geprueft gegen die Datenbank vom 01.11.2026. Neue Netze aus dem Log ergaenzen: Zeile "Rechenzentrum AS...".
+const RZ = {
+  quelle: process.env.RZ_QUELLE || 'https://iptoasn.com/data/ip2asn-v4.tsv.gz',
+  asn: new Map([
+    [16509, 'Amazon'], [14618, 'Amazon'], [8075, 'Microsoft'], [396982, 'Google Cloud'], [31898, 'Oracle Cloud'],
+    [14061, 'DigitalOcean'], [20473, 'Vultr'], [63949, 'Linode'], [24940, 'Hetzner'], [213230, 'Hetzner Cloud'],
+    [16276, 'OVH'], [51167, 'Contabo'], [40021, 'Contabo'], [12876, 'Scaleway'], [197540, 'netcup'], [9009, 'M247'],
+    [60781, 'Leaseweb'], [28753, 'Leaseweb'], [45102, 'Alibaba Cloud'], [132203, 'Tencent Cloud'], [136907, 'Huawei Cloud'],
+    [36352, 'ColoCrossing'], [53667, 'FranTech'], [62240, 'Clouvider'], [46606, 'Unified Layer'],
+    [212743, 'Eternity'], [57169, 'EDIS'], [207483, 'Netvia'],
+  ]),
+  bereiche: null, // { start, ende, asn } als Uint32Array, nach start sortiert
+};
+function ipZahl(ip) {
+  const teile = String(ip).replace(/^::ffff:/, '').split('.');
+  if (teile.length !== 4) return -1;
+  let n = 0;
+  for (const t of teile) { const v = Number(t); if (!/^\d{1,3}$/.test(t) || v > 255) return -1; n = n * 256 + v; }
+  return n;
+}
+async function rzLaden() {
+  try {
+    const r = await fetch(RZ.quelle, { signal: AbortSignal.timeout(120000) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const gz = Buffer.from(await r.arrayBuffer());
+    const text = (await new Promise((ok, nein) => zlib.gunzip(gz, (e, b) => (e ? nein(e) : ok(b))))).toString('utf8');
+    const liste = [];
+    for (const zeile of text.split('\n')) {
+      const [von, bis, asn] = zeile.split('\t', 3);
+      if (!RZ.asn.has(Number(asn))) continue;
+      const a = ipZahl(von), b = ipZahl(bis);
+      if (a >= 0 && b >= a) liste.push([a, b, Number(asn)]);
+    }
+    if (liste.length < 1000) throw new Error(`nur ${liste.length} Bereiche, Datei unvollstaendig?`);
+    liste.sort((x, y) => x[0] - y[0]);
+    RZ.bereiche = { start: Uint32Array.from(liste, (x) => x[0]), ende: Uint32Array.from(liste, (x) => x[1]), asn: Uint32Array.from(liste, (x) => x[2]) };
+    console.log(`rechenzentren: ${liste.length} Adressbereiche geladen`);
+  } catch (e) {
+    console.error('rechenzentren: Liste nicht geladen,', RZ.bereiche ? 'alte Liste bleibt' : 'Sperre ruht', e.message);
+  }
+}
+function rechenzentrum(ip) {
+  const b = RZ.bereiche, v = ipZahl(ip);
+  if (!b || v < 0) return null;
+  let lo = 0, hi = b.start.length - 1, i = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (b.start[m] <= v) { i = m; lo = m + 1; } else hi = m - 1; }
+  return i >= 0 && v <= b.ende[i] ? b.asn[i] : null;
+}
+rzLaden();
+setInterval(rzLaden, 24 * 60 * 60 * 1000).unref();
+
 // Spamerkennung (F9, 2026-10-27). Am 27.10.2026 kam vier Stunden nach dem Livegang Linkspam
 // ueber /kontakt/ durch: der Honeypot greift nur bei Bots, die blind alle Felder ausfuellen.
 // Einzelne Signale sind zu unscharf fuer eine harte Ablehnung, deshalb Punkte ab SPAM.schwelle.
@@ -335,6 +393,11 @@ async function handleFormular(req, res) {
   // hasOwn: sonst wäre formular=constructor ein "Formular" (Object.prototype) und def.pflicht würfe
   const def = Object.hasOwn(FORMULARE, d.formular) ? FORMULARE[d.formular] : null;
   if (!def) return antwort(req, res, 400, false, fallback, zurueck);
+  const rzAsn = rechenzentrum(ip);
+  if (rzAsn) {
+    console.warn(`${d.formular}: Rechenzentrum AS${rzAsn} (${RZ.asn.get(rzAsn)}), abgewiesen`, ip);
+    return antwort(req, res, 403, false, fallback, zurueck);
+  }
   if (d._gotcha) return antwort(req, res, 200, true, def.danke, zurueck); // Honeypot: still bestaetigen, nichts senden
   // Zweiter Honeypot mit plausiblem Namen (2026-12-07): _gotcha ist der bekannte Formspree-Name, den Bots auslassen.
   // Das Feld "geburtstag" ist fuer Menschen unsichtbar (sub-form-hp), ein Bot, der Formulare ausfuellt, haelt es fuer echt.
