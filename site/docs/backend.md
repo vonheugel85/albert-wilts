@@ -1,6 +1,6 @@
 # Backend: Wochenangebote und Google-Bewertungen
 
-Stand: 2026-12-08 (Bereich Google-Bewertungen deployt und mit Google verbunden, Standorte noch nicht zugeordnet: Kontingent 0 bis zur Freigabe des API-Zugangs).
+Stand: 2026-12-08 (Bereich Google-Bewertungen deployt und mit Google verbunden, Standorte noch nicht zugeordnet: Kontingent 0 bis zur Freigabe des API-Zugangs. Überbrückung: Einmal-Import aus dem Dashboard).
 Entscheidungen und Begründungen. Verfahrensdetails stehen als Kommentar am Code in `backend/` (Kopf jeder Datei).
 
 ## Was es tut
@@ -91,9 +91,18 @@ Statusfolge in `backend/lib/bewertungen.mjs`, der Ton der Antworten im Prompt in
   prüft `pruefeAntwort` zusätzlich ohne Modell.
 - **Getestet gegen ein nachgebautes Google** (`backend/test/google-attrappe.mjs`),
   nicht gegen das echte: Anmeldung, Blättern über mehrere Seiten, Antworten.
-  Das Verhalten der echten API ist erst nach der Freigabe prüfbar. Offen ist
-  auch, ob Google die Weiterleitungs-URI der sslip.io-Adresse annimmt, der
-  Ausweichweg steht im Kopf von `google.mjs`.
+  Das Verhalten der echten API ist erst nach der Freigabe prüfbar. Die
+  Weiterleitungs-URI der sslip.io-Adresse hat Google angenommen (08.12.2026).
+- **Einmal-Import aus dem Dashboard als Überbrückung** (Manuel, 08.12.2026).
+  Solange das Kontingent auf 0 steht, kommen die Bewertungen einmalig als Datei
+  ins Portal, ausgelesen im Unternehmensprofil-Dashboard. Lesen, Vorschlag und
+  Entwurf gehen damit sofort, veröffentlichen nicht: Die Antwort wird bis zur
+  Freigabe bei Google eingefügt. Kein regelmäßiges Auslesen des Dashboards, das
+  hinge an einer Browser-Sitzung und ist der Zweck der API. Der erste Abruf
+  über die API ersetzt den Import und behält Entwurf, Status und Verlauf. Ob
+  die Kennungen aus dem Dashboard denen der API entsprechen, ist ungeprüft,
+  deshalb greift ersatzweise der Abgleich über Autor, Sterne und Text
+  (`importiereDashboard` und `fuehreZusammen` in `backend/lib/bewertungen.mjs`).
 - **Ein Cloud-Projekt der Agentur für alle Profile.** Projekt `Kundenrezensionen`
   (`kundenrezensionen-491419`, Projektnummer 30692348778) in der Organisation
   vonheugel.de, Antragsteller bei Google ist das Profil „von Heugel Marketing“

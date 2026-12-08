@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
 process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'aw-bewertungen-'));
-const { fuehreZusammen, faelligerTermin } = await import('../lib/bewertungen.mjs');
+const { fuehreZusammen, faelligerTermin, leseImport, uebernimmImport, importiereDashboard, ladeProfil } = await import('../lib/bewertungen.mjs');
 const { pruefeAntwort } = await import('../lib/antwort.mjs');
 
 const ORT = 'accounts/1/locations/11';
@@ -82,6 +82,93 @@ fall('Anderer Standort zugeordnet: wieder stiller Erstabgleich', () => {
   const e = fuehreZusammen(basis, 'wilts', 'accounts/1/locations/99', g([r('x'), r('y')]));
   assert.equal(e.neue.length, 0);
   assert.equal(e.daten.bewertungen.length, 2);
+});
+
+// ── Dashboard-Import ───────────────────────────────────────────────────────
+const d = (id, extra = {}) => ({ id, autor: 'Erika P.', sterne: 5, text: 'Alles frisch.', erstellt: '2026-12-01T12:00:00Z', ungefaehr: true, antwort: null, ...extra });
+const datei = (profile) => ({ quelle: 'dashboard', gelesen: JETZT, profile });
+
+fall('Import: Status wie beim Erstabgleich, keine Adresse, ungefähres Datum bleibt markiert', () => {
+  const { gelesen, profile } = leseImport(JSON.stringify(datei({ wilts: [d('neu'), d('alt', { erstellt: '2025-06-13T12:00:00Z', ungefaehr: false, sterne: 1 }), d('mitA', { erstellt: '2026-04-01T12:00:00Z', antwort: { text: 'Danke.', zeit: '2026-04-02T12:00:00Z', ungefaehr: true } })] })));
+  const p = uebernimmImport(null, 'wilts', profile.wilts, gelesen, JETZT);
+  assert.deepEqual(Object.fromEntries(p.bewertungen.map((b) => [b.id, b.status])), { neu: 'offen', alt: 'erledigt', mitA: 'beantwortet' });
+  assert.equal(p.standort, null);
+  assert.equal(p.quelle, 'dashboard');
+  assert.equal(p.bewertungen.every((b) => b.name === null), true);
+  assert.equal(p.bewertungen.find((b) => b.id === 'neu').erstelltUngefaehr, true);
+  assert.equal('erstelltUngefaehr' in p.bewertungen.find((b) => b.id === 'alt'), false);
+  assert.equal(p.anzahl, 3);
+  assert.equal(Math.round(p.durchschnitt * 100), 367);
+});
+fall('Import: fehlerhafte Dateien werden abgelehnt', () => {
+  const schlecht = [
+    'kein json', JSON.stringify({ quelle: 'anders', profile: {} }), JSON.stringify(datei({})), JSON.stringify(datei({ fremd: [] })),
+    JSON.stringify(datei({ wilts: [d('a'), d('a')] })), JSON.stringify(datei({ wilts: [d('a/b')] })), JSON.stringify(datei({ wilts: [d('a', { sterne: 6 })] })),
+    JSON.stringify(datei({ wilts: [d('a', { erstellt: 'Vor 3 Wochen' })] })), JSON.stringify(datei({ wilts: [d('a', { antwort: { text: '', zeit: JETZT } })] })),
+    JSON.stringify({ ...datei({ wilts: [d('a')] }), gelesen: undefined }),
+  ];
+  for (const s of schlecht) assert.throws(() => leseImport(s), undefined, s.slice(0, 60));
+});
+fall('Import: erneuter Import behält Entwurf und Handstatus, ein API-Stand wird nicht überschrieben', () => {
+  const { gelesen, profile } = leseImport(datei({ wilts: [d('a'), d('b')] }));
+  const erster = uebernimmImport(null, 'wilts', profile.wilts, gelesen, JETZT);
+  erster.bewertungen.find((b) => b.id === 'a').vorschlag = { text: 'Hallo', zeit: 'x' };
+  erster.bewertungen.find((b) => b.id === 'b').status = 'erledigt';
+  const zweiter = uebernimmImport(erster, 'wilts', leseImport(datei({ wilts: [d('a'), d('b'), d('c')] })).profile.wilts, gelesen, JETZT);
+  assert.equal(zweiter.bewertungen.find((b) => b.id === 'a').vorschlag.text, 'Hallo');
+  assert.equal(zweiter.bewertungen.find((b) => b.id === 'b').status, 'erledigt');
+  assert.equal(zweiter.bewertungen.length, 3);
+  assert.throws(() => uebernimmImport(basis, 'wilts', profile.wilts, gelesen, JETZT), /über die API abgeglichen/);
+});
+fall('Import: zwei Profile in einer Datei, beim Fehler im zweiten wird nichts geschrieben', () => {
+  assert.throws(() => importiereDashboard(datei({ wilts: [d('a')], box: [d('b', { sterne: 0 })] })));
+  assert.equal(ladeProfil('wilts'), null);
+  const meldung = importiereDashboard(datei({ wilts: [d('a')], box: [d('b'), d('c', { erstellt: '2026-01-01T12:00:00Z' })] }));
+  assert.equal(meldung, 'Albert Wilts: 1 Bewertung, 1 offen · Wilts Box: 2 Bewertungen, 1 offen');
+  assert.equal(ladeProfil('box').bewertungen.length, 2);
+});
+fall('Erster API-Abgleich nach Import: still, Entwurf und Handstatus bleiben, Treffer über Kennung oder Inhalt', () => {
+  const { gelesen, profile } = leseImport(datei({ wilts: [
+    d('gleich'), // Kennung stimmt mit der API ueberein
+    d('dash-1', { autor: 'Ole E.', text: 'Gute  Ware,\nnette Leute.' }), // andere Kennung, Treffer ueber den Inhalt
+    d('dash-2', { autor: 'Lisa S.', text: '', erstellt: '2026-11-01T12:00:00Z' }),
+    d('dash-3', { autor: 'Zwilling', text: '' }), d('dash-4', { autor: 'Zwilling', text: '' }), // nicht eindeutig
+    d('weg', { autor: 'Geloescht', text: 'Gibt es bei Google nicht mehr.' }),
+  ] }));
+  const imp = uebernimmImport(null, 'wilts', profile.wilts, gelesen, JETZT);
+  imp.bewertungen.find((b) => b.id === 'gleich').vorschlag = { text: 'Entwurf A', zeit: 'x' };
+  imp.bewertungen.find((b) => b.id === 'dash-1').vorschlag = { text: 'Entwurf B', zeit: 'x' };
+  imp.bewertungen.find((b) => b.id === 'dash-2').status = 'erledigt'; // von Hand abgehakt, obwohl juenger als 60 Tage
+  const e = fuehreZusammen(imp, 'wilts', ORT, g([
+    r('gleich'), r('api-1', { autor: 'Ole E.', text: 'Gute Ware, nette Leute.' }), r('api-2', { autor: 'Lisa S.', text: '', erstellt: '2026-11-01T09:13:00Z' }),
+    r('api-3', { autor: 'Zwilling', text: '' }), r('api-4', { autor: 'Zwilling', text: '' }),
+    r('api-5', { autor: 'Neu seit dem Import', erstellt: '2026-12-06T10:00:00Z' }), r('api-6', { autor: 'Alt', erstellt: '2020-01-01T10:00:00Z' }),
+  ]), JETZT);
+  const nach = Object.fromEntries(e.daten.bewertungen.map((b) => [b.id, b]));
+  assert.equal(e.neue.length + e.geaenderte.length, 0); // keine Mail, kein Vorschlag
+  assert.equal(nach.gleich.vorschlag.text, 'Entwurf A');
+  assert.equal(nach['api-1'].vorschlag.text, 'Entwurf B');
+  assert.equal(nach['api-2'].status, 'erledigt');
+  assert.equal(nach['api-3'].vorschlag, null);
+  assert.equal(nach['api-5'].status, 'offen');
+  assert.equal(nach['api-6'].status, 'erledigt');
+  assert.equal(e.daten.bewertungen.length, 7); // der Eintrag ohne Gegenstueck faellt weg
+  assert.equal(e.daten.bewertungen.every((b) => b.name && !('erstelltUngefaehr' in b) && !('quelle' in b)), true);
+  assert.deepEqual({ z: e.daten.import.zusammengefuehrt, o: e.daten.import.ohneTreffer }, { z: 3, o: 3 });
+  assert.equal(e.daten.standort, ORT);
+  assert.equal('quelle' in e.daten, false);
+  // Danach gilt der normale Ablauf: eine wirklich neue Bewertung wird gemeldet
+  const z = fuehreZusammen(e.daten, 'wilts', ORT, g([r('frisch', { erstellt: '2026-12-07T11:00:00Z' }), ...e.daten.bewertungen]), JETZT);
+  assert.deepEqual(z.neue.map((b) => b.id), ['frisch']);
+  assert.equal(z.daten.import.zusammengefuehrt, 3);
+});
+fall('Erster API-Abgleich nach Import: Antwort bei Google geht vor, fehlende Antwort fällt auf die Altersregel zurück', () => {
+  const { gelesen, profile } = leseImport(datei({ wilts: [d('a'), d('b', { erstellt: '2026-03-01T12:00:00Z', antwort: { text: 'Danke.', zeit: '2026-03-02T12:00:00Z' } })] }));
+  const imp = uebernimmImport(null, 'wilts', profile.wilts, gelesen, JETZT);
+  imp.bewertungen.find((b) => b.id === 'a').status = 'erledigt';
+  const e = fuehreZusammen(imp, 'wilts', ORT, g([r('a', { antwort: antwort('2026-12-06T10:00:00Z') }), r('b', { erstellt: '2026-03-01T10:00:00Z' })]), JETZT);
+  const nach = Object.fromEntries(e.daten.bewertungen.map((b) => [b.id, b.status]));
+  assert.deepEqual(nach, { a: 'beantwortet', b: 'erledigt' });
 });
 
 fall('Zeitplan: deutsche Zeit, Sommer und Winter, Nachholen', () => {

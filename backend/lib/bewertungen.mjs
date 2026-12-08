@@ -14,6 +14,11 @@
 // Status je Bewertung: offen (Antwort fehlt), beantwortet (Antwort steht bei Google),
 // erledigt (von Hand ohne Antwort abgehakt).
 //
+// Dashboard-Import (importiereDashboard): Ueberbrueckung, solange Google den API-Zugang nicht
+// freigegeben hat (Manuel, 08.12.2026). Die Bewertungen werden einmal im Unternehmensprofil-Dashboard
+// ausgelesen und als Datei hochgeladen. Ein solches Profil hat quelle "dashboard" und keinen standort.
+// Der erste Abgleich ueber die API ersetzt den Import und nimmt Entwurf, Status und Verlauf mit.
+//
 // Zeitplan: zweimal taeglich zur vollen Stunde nach deutscher Zeit, BEWERTUNGEN_UHRZEITEN
 // (Default "8,18"). Lief der Server zur Stunde nicht, holt er den Termin nach dem Start nach.
 // Polling statt Pub/Sub-Benachrichtigung von Google: zwei Abrufe am Tag brauchen keine weitere
@@ -67,6 +72,10 @@ export const abgleich = { laeuft: false, letzter: null, ergebnis: null };
 export function fuehreZusammen(alt, profil, standort, g, jetzt = new Date().toISOString()) {
   const erst = !alt || alt.standort !== standort; // anderer Standort zugeordnet: wie ein Erstabgleich
   const bekannt = new Map((erst ? [] : alt.bewertungen).map((b) => [b.id, b]));
+  // Liegt ein Dashboard-Import vor, ist dies sein erster Abgleich ueber die API
+  const importiert = erst && alt?.quelle === 'dashboard' ? alt.bewertungen : null;
+  const ausImport = importiert ? importZuordner(importiert) : () => null;
+  let zusammengefuehrt = 0;
   const neue = [], geaenderte = [], liste = [];
   for (const r of g.bewertungen) {
     const b = bekannt.get(r.id);
@@ -75,7 +84,15 @@ export function fuehreZusammen(alt, profil, standort, g, jetzt = new Date().toIS
       const alter = (Date.parse(jetzt) - Date.parse(r.erstellt)) / 86_400_000;
       const altbestand = erst && !r.antwort && !(alter <= ALTBESTAND_TAGE); // ohne Datum: Altbestand
       const eintrag = { ...r, status: r.antwort ? 'beantwortet' : altbestand ? 'erledigt' : 'offen', vorschlag: null, gesehen: jetzt, entfernt: false, verlauf: [] };
-      vermerke(eintrag, altbestand ? `Beim ersten Abgleich als Altbestand abgelegt (älter als ${ALTBESTAND_TAGE} Tage)` : erst ? 'Beim ersten Abgleich übernommen' : 'Neu bei Google gefunden');
+      const imp = ausImport(r);
+      if (imp) {
+        // Entwurf, Verlauf und der von Hand gesetzte Status bleiben. Eine Antwort bei Google geht vor.
+        zusammengefuehrt++;
+        eintrag.vorschlag = imp.vorschlag ?? null;
+        eintrag.verlauf = [...(imp.verlauf ?? [])];
+        if (!r.antwort && imp.status !== 'beantwortet') eintrag.status = imp.status;
+        vermerke(eintrag, 'Beim ersten Abgleich über die API mit dem Dashboard-Import zusammengeführt');
+      } else vermerke(eintrag, altbestand ? `Beim ersten Abgleich als Altbestand abgelegt (älter als ${ALTBESTAND_TAGE} Tage)` : erst ? 'Beim ersten Abgleich übernommen' : 'Neu bei Google gefunden');
       if (!erst && !r.antwort) neue.push(eintrag);
       liste.push(eintrag);
       continue;
@@ -106,10 +123,106 @@ export function fuehreZusammen(alt, profil, standort, g, jetzt = new Date().toIS
     liste.push({ ...b, entfernt: g.vollstaendig ? true : b.entfernt });
   }
   liste.sort((a, b) => String(b.erstellt).localeCompare(String(a.erstellt)));
-  return {
-    daten: { profil, standort, durchschnitt: g.durchschnitt, anzahl: g.anzahl, abgerufen: jetzt, erstabgleich: erst ? jetzt : alt.erstabgleich, bewertungen: liste },
-    neue, geaenderte,
+  const daten = { profil, standort, durchschnitt: g.durchschnitt, anzahl: g.anzahl, abgerufen: jetzt, erstabgleich: erst ? jetzt : alt.erstabgleich, bewertungen: liste };
+  // Importierte ohne Gegenstueck bei der API fallen weg: sie hatten nie eine Adresse bei Google
+  if (importiert) daten.import = { importiert: alt.importiert ?? null, zusammengefuehrt, ohneTreffer: importiert.length - zusammengefuehrt };
+  else if (!erst && alt.import) daten.import = alt.import;
+  return { daten, neue, geaenderte };
+}
+
+// ── Import aus dem Dashboard ───────────────────────────────────────────────
+const inhalt = (b) => `${b.autor}\n${b.sterne}\n${String(b.text ?? '').replace(/\s+/g, ' ').trim()}`;
+
+/** Sucht zu einer Bewertung aus der API den importierten Eintrag: ueber die Kennung, sonst ueber
+ * Autor, Sterne und Text, aber nur bei genau einem Kandidaten. Jeder Eintrag wird einmal vergeben. */
+function importZuordner(liste) {
+  const frei = new Set(liste);
+  const nachId = new Map(liste.map((b) => [b.id, b]));
+  const nachInhalt = new Map();
+  for (const b of liste) nachInhalt.set(inhalt(b), [...(nachInhalt.get(inhalt(b)) ?? []), b]);
+  return (r) => {
+    let b = nachId.get(r.id);
+    if (!b || !frei.has(b)) {
+      const kandidaten = (nachInhalt.get(inhalt(r)) ?? []).filter((x) => frei.has(x));
+      b = kandidaten.length === 1 ? kandidaten[0] : null;
+    }
+    if (b) frei.delete(b);
+    return b ?? null;
   };
+}
+
+const IMPORT_MAX = 3000;
+const istDatum = (t) => typeof t === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(t) && !Number.isNaN(Date.parse(t));
+
+/** Prueft die hochgeladene Datei und bringt sie in die Form der Ablage. Wirft mit lesbarem Grund.
+ * Format: { quelle: "dashboard", gelesen: ISO, profile: { wilts: [...], box: [...] } }, je Eintrag
+ * { id, autor, sterne, text, erstellt: ISO, ungefaehr: bool, antwort: null | { text, zeit: ISO, ungefaehr } }. */
+export function leseImport(roh) {
+  let j;
+  try { j = typeof roh === 'string' ? JSON.parse(roh) : roh; } catch { throw new Error('Die Datei ist kein gültiges JSON'); }
+  if (j?.quelle !== 'dashboard' || !j.profile || typeof j.profile !== 'object') throw new Error('Die Datei ist kein Dashboard-Import');
+  if (!istDatum(j.gelesen)) throw new Error('In der Datei fehlt der Zeitpunkt des Auslesens');
+  const profile = {};
+  for (const [profil, liste] of Object.entries(j.profile)) {
+    if (!PROFIL_IDS.includes(profil)) throw new Error(`Unbekanntes Profil ${profil}`);
+    if (!Array.isArray(liste) || liste.length > IMPORT_MAX) throw new Error(`${PROFILE[profil].kurz}: keine Liste oder mehr als ${IMPORT_MAX} Einträge`);
+    const ids = new Set();
+    profile[profil] = liste.map((e, i) => {
+      const wo = `${PROFILE[profil].kurz}, Eintrag ${i + 1}`;
+      if (typeof e?.id !== 'string' || !/^[\w-]{1,200}$/.test(e.id)) throw new Error(`${wo}: Kennung fehlt oder hat unerlaubte Zeichen`);
+      if (ids.has(e.id)) throw new Error(`${wo}: Kennung doppelt`);
+      ids.add(e.id);
+      if (typeof e.autor !== 'string' || !e.autor.trim() || e.autor.length > 200) throw new Error(`${wo}: Autor fehlt`);
+      if (!Number.isInteger(e.sterne) || e.sterne < 1 || e.sterne > 5) throw new Error(`${wo}: Sterne müssen 1 bis 5 sein`);
+      if (typeof e.text !== 'string' || e.text.length > 8000) throw new Error(`${wo}: Text fehlt oder ist zu lang`);
+      if (!istDatum(e.erstellt)) throw new Error(`${wo}: Datum fehlt`);
+      const a = e.antwort;
+      if (a != null && (typeof a.text !== 'string' || !a.text.trim() || a.text.length > 8000 || !istDatum(a.zeit))) throw new Error(`${wo}: Antwort unvollständig`);
+      return {
+        id: e.id, name: null, autor: e.autor.trim(), sterne: e.sterne, text: e.text.trim(), erstellt: e.erstellt, geaendert: null,
+        ...(e.ungefaehr ? { erstelltUngefaehr: true } : {}),
+        antwort: a ? { text: a.text.trim(), zeit: a.zeit, zustand: null, ...(a.ungefaehr ? { ungefaehr: true } : {}) } : null,
+      };
+    });
+  }
+  if (!Object.keys(profile).length) throw new Error('Die Datei enthält kein Profil');
+  return { gelesen: j.gelesen, profile };
+}
+
+/** Legt die importierte Liste eines Profils ab. Reine Funktion. Status wie beim Erstabgleich: mit
+ * Antwort beantwortet, aelter als ALTBESTAND_TAGE abgehakt, sonst offen. Ein erneuter Import behaelt
+ * Entwurf, Verlauf und den von Hand gesetzten Status; was in der neuen Datei fehlt, bleibt stehen. */
+export function uebernimmImport(alt, profil, eintraege, gelesen, jetzt = new Date().toISOString()) {
+  if (alt && alt.quelle !== 'dashboard') throw new Error(`${PROFILE[profil].kurz} ist schon über die API abgeglichen, ein Import würde diesen Stand überschreiben`);
+  const bekannt = new Map((alt?.bewertungen ?? []).map((b) => [b.id, b]));
+  const liste = eintraege.map((r) => {
+    const b = bekannt.get(r.id);
+    bekannt.delete(r.id);
+    const alter = (Date.parse(gelesen) - Date.parse(r.erstellt)) / 86_400_000;
+    const status = r.antwort ? 'beantwortet' : b && b.status !== 'beantwortet' ? b.status : alter <= ALTBESTAND_TAGE ? 'offen' : 'erledigt';
+    const eintrag = { ...r, status, vorschlag: b?.vorschlag ?? null, gesehen: b?.gesehen ?? jetzt, entfernt: false, verlauf: [...(b?.verlauf ?? [])] };
+    if (!b) vermerke(eintrag, status === 'erledigt' ? `Aus dem Dashboard importiert, als Altbestand abgelegt (älter als ${ALTBESTAND_TAGE} Tage)` : 'Aus dem Dashboard importiert');
+    else if (b.status !== status) vermerke(eintrag, status === 'beantwortet' ? 'Antwort steht bei Google (erneuter Import)' : 'Antwort bei Google nicht mehr vorhanden (erneuter Import)');
+    return eintrag;
+  });
+  liste.push(...bekannt.values());
+  liste.sort((a, b) => String(b.erstellt).localeCompare(String(a.erstellt)));
+  const sichtbar = liste.filter((b) => !b.entfernt);
+  return {
+    profil, standort: null, quelle: 'dashboard', importiert: jetzt,
+    durchschnitt: sichtbar.length ? sichtbar.reduce((n, b) => n + b.sterne, 0) / sichtbar.length : null, anzahl: sichtbar.length,
+    abgerufen: gelesen, erstabgleich: null, bewertungen: liste,
+  };
+}
+
+/** Nimmt die hochgeladene Datei an und legt sie ab. Keine Mail, kein Vorschlag: wie ein Erstabgleich.
+ * @returns {string} Kurzmeldung fuer die Portalseite */
+export function importiereDashboard(roh) {
+  const { gelesen, profile } = leseImport(roh);
+  // Erst alles rechnen, dann schreiben: ein Fehler im zweiten Profil laesst das erste unberuehrt
+  const fertig = Object.entries(profile).map(([profil, eintraege]) => uebernimmImport(ladeProfil(profil), profil, eintraege, gelesen));
+  for (const d of fertig) speichereProfil(d);
+  return fertig.map((d) => `${PROFILE[d.profil].kurz}: ${anzahlText(d.bewertungen.length)}, ${d.bewertungen.filter((b) => b.status === 'offen').length} offen`).join(' · ');
 }
 
 const anzahlText = (n) => `${n} ${n === 1 ? 'Bewertung' : 'Bewertungen'}`;
@@ -207,6 +320,7 @@ export async function veroeffentliche(profil, id, text) {
   const { fehler } = pruefeAntwort(t);
   if (fehler.length) throw new Error(fehler.join(' '));
   if (b.entfernt) throw new Error('Die Bewertung ist bei Google nicht mehr vorhanden');
+  if (!b.name) throw new Error('Diese Bewertung stammt aus dem Dashboard-Import. Veröffentlichen aus dem Portal geht erst nach dem ersten Abruf über die API, bis dahin die Antwort bei Google einfügen.');
   b.antwort = await google.antworte(b.name, t);
   b.status = 'beantwortet';
   vermerke(b, `Antwort veröffentlicht${b.antwort.zustand ? ` (Google: ${b.antwort.zustand})` : ''}`);
@@ -218,7 +332,7 @@ export function setzeStatus(profil, id, status) {
   const { d, b } = finde(profil, id);
   if (b.status === 'beantwortet') throw new Error('Die Bewertung ist schon beantwortet');
   b.status = status;
-  vermerke(b, status === 'erledigt' ? 'Ohne Antwort abgehakt' : 'Wieder geöffnet');
+  vermerke(b, status !== 'erledigt' ? 'Wieder geöffnet' : b.name ? 'Ohne Antwort abgehakt' : 'Abgehakt');
   speichereProfil(d);
 }
 

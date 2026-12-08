@@ -32,7 +32,7 @@ import { holePostfach, postfachKonfiguriert } from './lib/postfach.mjs';
 import { melde } from './lib/melden.mjs';
 import { grafikenZu, zip } from './lib/social.mjs';
 import * as google from './lib/google.mjs';
-import { abgleich, gleicheAb, starteZeitplan, speichereVorschlag, schlageNeuVor, veroeffentliche, setzeStatus, PROFIL_IDS } from './lib/bewertungen.mjs';
+import { abgleich, gleicheAb, starteZeitplan, speichereVorschlag, schlageNeuVor, veroeffentliche, setzeStatus, importiereDashboard, PROFIL_IDS } from './lib/bewertungen.mjs';
 import { bewertungenSeite, rueckrufSeite } from './lib/seiten-bewertungen.mjs';
 
 const PORT = Number(process.env.PORT ?? 8080);
@@ -235,6 +235,14 @@ const server = http.createServer(async (req, res) => {
       const r = await gleicheAb({ anlass: 'von Hand' });
       return weiter(res, '/bewertungen', r.ergebnis);
     }
+    // Einmal-Import aus dem Unternehmensprofil-Dashboard, Format und Regeln in bewertungen.mjs
+    if (url.pathname === '/bewertungen/import') {
+      const d = (await formular(req)).get('datei');
+      if (!d || typeof d !== 'object' || !d.size) return weiter(res, '/bewertungen', 'Keine Datei ausgewählt');
+      if (d.size > 3 * 1024 * 1024) return weiter(res, '/bewertungen', 'Import: Datei zu groß');
+      try { return weiter(res, '/bewertungen', `Import übernommen. ${importiereDashboard(await d.text())}`); }
+      catch (e) { return weiter(res, '/bewertungen', `Import abgelehnt: ${e.message}`); }
+    }
     const bw = /^\/bewertungen\/([a-z]+)\/([\w-]{1,200})\/(speichern|vorschlagen|veroeffentlichen|erledigt|oeffnen)$/.exec(url.pathname);
     if (bw) {
       const [, profil, id, aktion] = bw;
@@ -243,7 +251,7 @@ const server = http.createServer(async (req, res) => {
         case 'speichern': return zurueck(speichereVorschlag(profil, id, (await formular(req)).get('text')) ? 'Entwurf gespeichert' : 'Keine Änderung am Text');
         case 'vorschlagen': await schlageNeuVor(profil, id); return zurueck('Antwortvorschlag erstellt');
         case 'veroeffentlichen': await veroeffentliche(profil, id, (await formular(req)).get('text')); return zurueck('Antwort bei Google veröffentlicht');
-        case 'erledigt': setzeStatus(profil, id, 'erledigt'); return weiter(res, '/bewertungen', 'Ohne Antwort abgehakt');
+        case 'erledigt': setzeStatus(profil, id, 'erledigt'); return weiter(res, '/bewertungen', 'Abgehakt');
         case 'oeffnen': setzeStatus(profil, id, 'offen'); return zurueck('Wieder geöffnet');
       }
     }

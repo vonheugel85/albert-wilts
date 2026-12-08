@@ -26,6 +26,7 @@ select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid #ccc;border
 code{font-size:14px;background:var(--flaeche);padding:1px 5px;border-radius:4px;word-break:break-all}
 </style>`;
 
+const DASHBOARD = 'https://business.google.com/reviews';
 const sterne = (n) => (n ? `<span class="sterne" aria-label="${n} von 5 Sternen">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span>` : '<span class="wann">ohne Sterne</span>');
 const tag = (iso) => (iso ? new Date(iso).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'medium' }) : '');
 const marke = (text, farbe, grund) => `<span class="badge" style="color:${farbe};background:${grund}">${esc(text)}</span>`;
@@ -34,7 +35,7 @@ const knopf = (profil, id, aktion, text, { klasse = '', frage = '' } = {}) =>
   `<form method="post" action="/bewertungen/${profil}/${esc(id)}/${aktion}"${frage ? ` onsubmit="return confirm('${frage}')"` : ''}><button${klasse ? ` class="${klasse}"` : ''}>${esc(text)}</button></form>`;
 
 function kopfzeile(b, zusatz = '') {
-  return `<div class="kopfzeile">${sterne(b.sterne)}<span class="wer">${esc(b.autor)}</span><span class="wann">${esc(tag(b.erstellt))}${b.geaendert && b.geaendert.slice(0, 10) !== (b.erstellt ?? '').slice(0, 10) ? `, geändert ${esc(tag(b.geaendert))}` : ''}</span>${zusatz}</div>
+  return `<div class="kopfzeile">${sterne(b.sterne)}<span class="wer">${esc(b.autor)}</span><span class="wann">${b.erstelltUngefaehr ? 'ca. ' : ''}${esc(tag(b.erstellt))}${b.geaendert && b.geaendert.slice(0, 10) !== (b.erstellt ?? '').slice(0, 10) ? `, geändert ${esc(tag(b.geaendert))}` : ''}</span>${zusatz}</div>
 ${b.text ? `<blockquote>${esc(b.text)}</blockquote>` : '<blockquote class="ohne">Ohne Text, nur Sterne.</blockquote>'}`;
 }
 
@@ -56,19 +57,20 @@ ${v?.hinweis ? `<div class="hinweis"><b>Vor dem Veröffentlichen klären:</b> ${
 ${p.fehler.length ? `<ul class="regeln fehler">${p.fehler.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
 ${p.hinweise.length ? `<ul class="regeln">${p.hinweise.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
 <div class="aktionen">
-<button class="haupt" formaction="${basis}/veroeffentlichen" onclick="return confirm('Diese Antwort öffentlich bei Google unter die Bewertung stellen?')"${b.entfernt ? ' disabled' : ''}>Antwort veröffentlichen</button>
-<button>Entwurf speichern</button>
+${b.name ? `<button class="haupt" formaction="${basis}/veroeffentlichen" onclick="return confirm('Diese Antwort öffentlich bei Google unter die Bewertung stellen?')"${b.entfernt ? ' disabled' : ''}>Antwort veröffentlichen</button>` : ''}
+<button${b.name ? '' : ' class="haupt"'}>Entwurf speichern</button>
 </div></form>
+${b.name ? '' : `<p class="wann" style="margin:10px 0 0">Aus dem Dashboard importiert: Veröffentlichen aus dem Portal geht erst nach der API-Freigabe. Bis dahin den Text <a href="${DASHBOARD}" target="_blank" rel="noopener">bei Google einfügen</a> und hier abhaken.</p>`}
 <div class="aktionen">
 ${knopf(profil, b.id, 'vorschlagen', v?.text ? 'Neu vorschlagen' : 'Antwort vorschlagen', { klasse: 'leise', frage: v?.text ? 'Neuen Vorschlag erstellen? Der jetzige Text wird ersetzt.' : '' })}
-${knopf(profil, b.id, 'erledigt', 'Ohne Antwort abhaken', { klasse: 'leise' })}
+${knopf(profil, b.id, 'erledigt', b.name ? 'Ohne Antwort abhaken' : 'Abhaken', { klasse: 'leise' })}
 </div></div>`;
 }
 
 function archivZeile(profil, b) {
   return `<div class="box bew" id="b-${esc(b.id)}">
-${kopfzeile(b, `${b.status === 'erledigt' ? marke('ohne Antwort abgehakt', '#555', '#eee') : ''}${b.entfernt ? marke('bei Google entfernt', '#555', '#eee') : ''}${b.antwort?.zustand && b.antwort.zustand !== 'APPROVED' ? marke(`Google: ${b.antwort.zustand}`, '#8a6d00', '#fff4cc') : ''}`)}
-${b.antwort?.text ? `<div class="antwort">${esc(b.antwort.text)}</div><p class="wann" style="margin:4px 0 0">Antwort vom ${esc(tag(b.antwort.zeit))}</p>` : ''}
+${kopfzeile(b, `${b.status === 'erledigt' ? marke(b.name ? 'ohne Antwort abgehakt' : 'abgehakt', '#555', '#eee') : ''}${b.entfernt ? marke('bei Google entfernt', '#555', '#eee') : ''}${b.antwort?.zustand && b.antwort.zustand !== 'APPROVED' ? marke(`Google: ${b.antwort.zustand}`, '#8a6d00', '#fff4cc') : ''}`)}
+${b.antwort?.text ? `<div class="antwort">${esc(b.antwort.text)}</div><p class="wann" style="margin:4px 0 0">Antwort vom ${b.antwort.ungefaehr ? 'ca. ' : ''}${esc(tag(b.antwort.zeit))}</p>` : ''}
 ${b.status === 'erledigt' ? `<div class="aktionen">${knopf(profil, b.id, 'oeffnen', 'Wieder öffnen', { klasse: 'leise' })}</div>` : ''}
 </div>`;
 }
@@ -77,14 +79,16 @@ function profilBereich(profil, zuordnung) {
   const p = PROFILE[profil];
   const d = ladeProfil(profil);
   const kopf = (rest) => `<div class="profilkopf"><h2>${esc(p.name)}</h2>${rest}</div>`;
-  if (!zuordnung?.[profil]) return `${kopf('')}<div class="box">Noch kein Standort zugeordnet.</div>`;
-  if (!d) return `${kopf('')}<div class="box">Noch nicht abgerufen.</div>`;
+  // Ein Dashboard-Import zeigt sich auch ohne zugeordneten Standort
+  if (!d) return `${kopf('')}<div class="box">${zuordnung?.[profil] ? 'Noch nicht abgerufen.' : 'Noch kein Standort zugeordnet.'}</div>`;
+  const ausDashboard = d.quelle === 'dashboard';
   const offen = d.bewertungen.filter((b) => b.status === 'offen' && !b.entfernt);
   const rest = d.bewertungen.filter((b) => !(b.status === 'offen' && !b.entfernt));
   // Neu eingegangene (mit Vorschlag) vor dem unbeantworteten Altbestand
   offen.sort((a, b) => Number(Boolean(b.vorschlag)) - Number(Boolean(a.vorschlag)) || String(b.erstellt).localeCompare(String(a.erstellt)));
   const schnitt = d.durchschnitt ? `${Number(d.durchschnitt).toLocaleString('de-DE', { maximumFractionDigits: 1 })} von 5 bei ${d.anzahl ?? d.bewertungen.length} Bewertungen` : `${d.bewertungen.length} Bewertungen`;
-  return `${kopf(`<span>${esc(schnitt)}</span><span class="wann">Stand ${esc(datum(d.abgerufen))}</span>`)}
+  return `${kopf(`<span>${esc(schnitt)}</span><span class="wann">${ausDashboard ? 'aus dem Dashboard importiert, ' : ''}Stand ${esc(datum(d.abgerufen))}</span>`)}
+${ausDashboard ? '<p class="wann" style="margin:6px 0 0">Einmaliger Import: Neue Bewertungen kommen erst nach der API-Freigabe von selbst dazu. Ein Datum mit „ca.“ ist aus Angaben wie „vor drei Wochen“ zurückgerechnet.</p>' : ''}
 ${offen.length ? `<p style="margin:8px 0 0"><b>${offen.length} ohne Antwort</b></p>${offen.map((b) => offeneKarte(profil, b)).join('')}` : '<div class="box">Alle Bewertungen sind beantwortet oder abgehakt.</div>'}
 ${rest.length ? `<details style="margin-top:10px"><summary>Beantwortet und abgehakt (${rest.length})</summary>${rest.map((b) => archivZeile(profil, b)).join('')}</details>` : ''}`;
 }
@@ -112,6 +116,15 @@ ${PROFIL_IDS.map(auswahl).join('')}
 <div class="aktionen"><button class="haupt">Zuordnung speichern und abrufen</button></div></form>`;
 }
 
+// Nur solange ein Profil noch nicht ueber die API abgeglichen ist, danach waere der Import ein Rueckschritt
+function importFormular() {
+  return `<details class="box"><summary>Bewertungen aus dem Dashboard importieren</summary>
+<p style="margin:8px 0 0">Überbrückung bis zur API-Freigabe: die im Unternehmensprofil-Dashboard ausgelesene Datei hochladen. Es geht keine Mail raus und es entsteht kein Vorschlag von allein. Der erste Abruf über die API ersetzt den Import und behält Entwürfe und Status.</p>
+<form method="post" action="/bewertungen/import" enctype="multipart/form-data">
+<label>Datei (JSON)<br><input type="file" name="datei" accept=".json,application/json" required></label>
+<div class="aktionen"><button>Importieren</button></div></form></details>`;
+}
+
 /** @param {{meldung?: string, abgleich: object, uhrzeiten: number[], publicUrl: string, standortListe?: object[], standortFehler?: string}} o */
 export function bewertungenSeite({ meldung, abgleich, uhrzeiten, publicUrl, standortListe, standortFehler }) {
   const g = google.ladeGoogle();
@@ -137,6 +150,7 @@ ${standortListe ? zuordnungFormular(standortListe, zuordnung) : ''}`;
 ${meldung ? `<div class="box">${esc(meldung)}</div>` : ''}
 <h1>Google-Bewertungen</h1>
 ${anbindung}
+${PROFIL_IDS.some((p) => (ladeProfil(p)?.quelle ?? 'dashboard') === 'dashboard') ? importFormular() : ''}
 ${PROFIL_IDS.map((p) => profilBereich(p, zuordnung)).join('')}`, 'bewertungen');
 }
 
