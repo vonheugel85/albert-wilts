@@ -1,7 +1,7 @@
-# Backend: Wochenangebote aus den Angebotsblättern
+# Backend: Wochenangebote und Google-Bewertungen
 
-Stand: 2026-12-06 (Story an die Facebook-Vorschau angepasst). Entscheidungen und Begründungen. Verfahrensdetails stehen
-als Kommentar am Code in `backend/` (Kopf jeder Datei).
+Stand: 2026-12-08 (Bereich Google-Bewertungen deployt, noch nicht mit Google verbunden).
+Entscheidungen und Begründungen. Verfahrensdetails stehen als Kommentar am Code in `backend/` (Kopf jeder Datei).
 
 ## Was es tut
 
@@ -55,6 +55,45 @@ auf der Entwurfsseite, ohne Mail und ohne eigene Freigabe (Manuel, 29.11.2026).
   Fußzone bis zum Rand war am selben Tag ein Fehlversuch (Manuel, 06.12.2026).
   Die Öffnungszeit steht in der Story im Datumsband („Freitag, 11. Dezember, 8 bis
   18 Uhr“), unten nur noch Adresse und albert-wilts.de.
+
+## Google-Bewertungen
+
+Zweiter Bereich im Portal (`/bewertungen`) für die beiden Unternehmensprofile
+Albert Wilts e.K. und Wilts Box 24/7: Abruf zweimal täglich, Mail bei neuer oder
+geänderter Bewertung, dazu ein Antwortvorschlag von Claude. Einrichtung und
+Umgebungsvariablen stehen im Kopf von `backend/lib/google.mjs`, Ablauf und
+Statusfolge in `backend/lib/bewertungen.mjs`, der Ton der Antworten im Prompt in
+`backend/lib/antwort.mjs`.
+
+- **Business Profile API, nicht Places.** Places liefert höchstens fünf
+  Bewertungen, nach Relevanz sortiert und ohne Antwort des Inhabers. Eine neue
+  Bewertung findet man damit nicht verlässlich (gegen die Google-Doku geprüft am
+  07.12.2026). Preis dafür: Google muss den Zugang erst freigeben.
+- **Abruf nach Zeitplan, kein Pub/Sub.** Zweimal täglich war die Vorgabe
+  (Manuel, 07.12.2026), Default 8 und 18 Uhr. Die Benachrichtigung von Google
+  per Pub/Sub wäre schneller, braucht aber ein weiteres Cloud-Stück ohne Nutzen
+  für diesen Takt. Verpasste Termine (Neustart) werden nachgeholt.
+- **Veröffentlicht wird nur auf Knopfdruck.** Der Vorschlag ist ein Entwurf. Eine
+  Antwort steht öffentlich unter dem Namen des Kunden, und der Text der Bewertung
+  ist fremde Eingabe: eine Bewertung mit eingebauter Anweisung an das Modell wurde
+  im Test ignoriert, die Freigabe von Hand bleibt trotzdem die Sicherung.
+- **Der Erstabgleich meldet nichts.** Was beim ersten Abruf schon da ist, löst
+  weder Mail noch Vorschlag aus. Unbeantwortetes der letzten 60 Tage bleibt
+  offen, Älteres wandert abgehakt ins Archiv und lässt sich dort wieder öffnen
+  (`ALTBESTAND_TAGE`). Sonst stünde am ersten Tag der Rückstand mehrerer Jahre
+  als offene Liste da.
+- **Eine Mail je Lauf, höchstens zehn Vorschläge je Lauf.** Der Deckel schützt
+  vor Kosten, falls ein Lauf unerwartet viele Bewertungen als neu sieht.
+- **Die Antwort verspricht nichts und gibt nichts zu.** Keine Gutscheine,
+  Erstattungen oder Zusagen, bei Kritik die Einladung zum direkten Gespräch.
+  Schwere Vorwürfe (Gesundheit, Hygiene) bekommen einen internen Hinweis, was
+  vor dem Veröffentlichen zu klären ist. Die Schreibregeln aus `CLAUDE.md`
+  prüft `pruefeAntwort` zusätzlich ohne Modell.
+- **Getestet gegen ein nachgebautes Google** (`backend/test/google-attrappe.mjs`),
+  nicht gegen das echte: Anmeldung, Blättern über mehrere Seiten, Antworten.
+  Das Verhalten der echten API ist erst nach der Freigabe prüfbar. Offen ist
+  auch, ob Google die Weiterleitungs-URI der sslip.io-Adresse annimmt, der
+  Ausweichweg steht im Kopf von `google.mjs`.
 
 ## Übergang bis zum DNS-Eintrag (seit 29.11.2026)
 

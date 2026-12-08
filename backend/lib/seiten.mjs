@@ -1,6 +1,7 @@
 // HTML-Seiten des Backends. Bewusst schlicht: ein Nutzer, wenige Seiten, kein Build-Schritt.
 import { ladeEntwurf } from './speicher.mjs';
 import { planeGrafiken, stand } from './social.mjs';
+import { offeneAnzahl } from './bewertungen.mjs';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -17,7 +18,7 @@ const badge = (s) => {
   const [t, c, b] = STATUS[s] ?? [s, '#333', '#eee'];
   return `<span class="badge" style="color:${c};background:${b}">${esc(t)}</span>`;
 };
-const datum = (iso) => iso ? new Date(iso).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'short' }) : '';
+export const datum = (iso) => iso ? new Date(iso).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'short' }) : '';
 
 // Erscheinungsbild wie albert-wilts.de (site/src/styles/global.css): Caladea fuer Ueberschriften,
 // IBM Plex Sans fuer Text, Gruen #4F7146, Orange #EF7F1A fuer Hauptaktionen, Creme #F7F4E5.
@@ -38,7 +39,10 @@ h1{font-size:30px;line-height:1.25;margin:8px 0 6px}h2{font-size:22px;margin:28p
 .kopf{background:#fff;border-bottom:1px solid var(--rand)}
 .kopf-innen{max-width:1180px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:16px}
 .kopf img{display:block;height:56px;width:auto}
-.kopf .titel{font-family:var(--display);font-size:20px;color:var(--gruen);text-decoration:none;margin-right:auto}
+.kopf nav{display:flex;gap:6px 22px;flex-wrap:wrap;margin-right:auto}
+.kopf nav a{font-family:var(--display);font-size:20px;color:var(--leise);text-decoration:none;border-bottom:2px solid transparent}
+.kopf nav a.aktiv{color:var(--gruen);border-bottom-color:var(--gruen)}
+.kopf nav .zahl{display:inline-block;min-width:22px;padding:0 6px;border-radius:11px;background:var(--orange);color:#fff;font:700 13px/22px var(--sans);text-align:center;vertical-align:middle}
 .kopf form{margin:0}
 .leiste{height:4px;background:var(--gruen)}
 main{max-width:1180px;margin:0 auto;padding:20px}
@@ -78,15 +82,18 @@ details summary{cursor:pointer;color:var(--gruen)}
 .anmelden form{text-align:left}
 .anmelden button{width:100%;margin-top:16px}
 .anmelden .meldung{background:#fde2e2;color:#9b1c1c;border-radius:6px;padding:8px 12px;font-size:15px;margin-bottom:12px;text-align:left}
-@media (max-width:600px){.zeile{flex-direction:column}.kopf img{height:44px}.kopf .titel{font-size:17px}h1{font-size:25px}}
+@media (max-width:600px){.zeile{flex-direction:column}.kopf img{height:44px}.kopf nav a{font-size:17px}h1{font-size:25px}}
 `;
 
-function rahmen(titel, inhalt) {
+/** bereich: 'angebote' oder 'bewertungen', markiert den Reiter im Kopf. */
+export function rahmen(titel, inhalt, bereich = 'angebote') {
+  const offen = offeneAnzahl();
   return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#4F7146">
 <title>${esc(titel)} · Albert Wilts Backend</title><style>${STIL}</style></head><body>
 <header class="kopf"><div class="kopf-innen"><a href="/"><img src="/oeffentlich/logo/albert-wilts-logo.svg" alt="Albert Wilts" width="92" height="56"></a>
-<a class="titel" href="/">Wochenangebote</a>
+<nav><a href="/"${bereich === 'angebote' ? ' class="aktiv"' : ''}>Wochenangebote</a>
+<a href="/bewertungen"${bereich === 'bewertungen' ? ' class="aktiv"' : ''}>Bewertungen${offen ? ` <span class="zahl">${offen}</span>` : ''}</a></nav>
 <form method="post" action="/abmelden"><button class="leise">Abmelden</button></form></div></header>
 <div class="leiste"></div><main>${inhalt}</main></body></html>`;
 }

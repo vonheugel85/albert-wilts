@@ -16,6 +16,9 @@
 //   BREVO_API_KEY, MELDUNG_AN, MELDUNG_VON   Mails an Manuel; ohne sie nur Log
 //   PUBLIC_URL         z. B. https://backend.albert-wilts.de (Links in Mails, Origin-Pruefung)
 //   SITE_URL           Default https://albert-wilts.de (Live-Pruefung nach Freigabe)
+//   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET   Google-Bewertungen, Einrichtung siehe lib/google.mjs
+//   GOOGLE_REFRESH_TOKEN   optional, statt der Anmeldung im Portal
+//   BEWERTUNGEN_UHRZEITEN  Abruf der Bewertungen, volle Stunden deutscher Zeit, Default 8,18
 //   DATA_DIR           Default ./data, in Coolify ein Volume
 //   PORT               Default 8080
 import http from 'node:http';
@@ -28,6 +31,9 @@ import { nimmBlaetterAuf, lies, bearbeite, gibFrei, verwirf, pruefeLive } from '
 import { holePostfach, postfachKonfiguriert } from './lib/postfach.mjs';
 import { melde } from './lib/melden.mjs';
 import { grafikenZu, zip } from './lib/social.mjs';
+import * as google from './lib/google.mjs';
+import { abgleich, gleicheAb, starteZeitplan, speichereVorschlag, schlageNeuVor, veroeffentliche, setzeStatus, PROFIL_IDS } from './lib/bewertungen.mjs';
+import { bewertungenSeite, rueckrufSeite } from './lib/seiten-bewertungen.mjs';
 
 const PORT = Number(process.env.PORT ?? 8080);
 const PASSWORT = process.env.BACKEND_PASSWORT;
@@ -69,6 +75,7 @@ function originOk(req) {
 }
 
 // ── Postfach-Abruf ─────────────────────────────────────────────────────────
+let bewertungsUhrzeiten = [];
 const postfach = { konfiguriert: postfachKonfiguriert(), minuten: POLL_MINUTEN, letzter: null, ergebnis: null, laeuft: false };
 async function rufePostfachAb() {
   if (!postfach.konfiguriert || postfach.laeuft) return;
@@ -154,6 +161,18 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(303, { Location: '/anmelden', 'Set-Cookie': sitzungLoeschen(PUBLIC_URL) });
     return res.end();
   }
+  // Rueckruf der Google-Anmeldung. Kommt von accounts.google.com und traegt deshalb kein Sitzungs-Cookie
+  // (SameSite=Strict); er weist sich ueber "state" aus, den nur eine angemeldete Sitzung anlegen kann.
+  if (url.pathname === '/google/rueckruf' && req.method === 'GET') {
+    try {
+      if (url.searchParams.get('error')) throw new Error(`Google meldet: ${url.searchParams.get('error')}`);
+      await google.schliesseAnmeldungAb({ state: url.searchParams.get('state'), code: url.searchParams.get('code') }, PUBLIC_URL);
+      return html(res, 200, rueckrufSeite(true, 'Mit Google verbunden. Jetzt die Standorte zuordnen.'));
+    } catch (e) {
+      console.error('[google] Rückruf', e.message);
+      return html(res, 400, rueckrufSeite(false, `Verbindung mit Google gescheitert: ${e.message}`));
+    }
+  }
   if (!angemeldet(req)) {
     if (req.method === 'GET') return weiter(res, `/anmelden?weiter=${encodeURIComponent(url.pathname + url.search)}`);
     return html(res, 401, 'Anmeldung erforderlich');
@@ -183,8 +202,51 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=86400' });
       return res.end(d.daten);
     }
+    if (req.method === 'GET' && url.pathname === '/bewertungen') {
+      // Standortliste nur auf Wunsch oder solange nichts zugeordnet ist: jeder Aufruf kostet Google-Anfragen
+      let standortListe, standortFehler;
+      const zugeordnet = Object.values(google.ladeGoogle().standorte ?? {}).some(Boolean);
+      if (google.verbunden() && (url.searchParams.has('standorte') || !zugeordnet)) {
+        try { standortListe = await google.standorte(); } catch (e) { standortFehler = e.message; }
+      }
+      return html(res, 200, bewertungenSeite({ meldung: m, abgleich, uhrzeiten: bewertungsUhrzeiten, publicUrl: PUBLIC_URL, standortListe, standortFehler }));
+    }
     if (req.method !== 'POST') return html(res, 404, 'Nicht gefunden');
     if (!originOk(req)) return html(res, 403, 'Herkunft der Anfrage passt nicht zu PUBLIC_URL');
+
+    // Google-Anbindung
+    if (url.pathname === '/google/verbinden') { res.writeHead(303, { Location: google.anmeldeUrl(PUBLIC_URL) }); return res.end(); }
+    if (url.pathname === '/google/trennen') { google.trenne(); return weiter(res, '/bewertungen', 'Verbindung zu Google getrennt'); }
+    if (url.pathname === '/google/standorte') {
+      const f = await formular(req);
+      const liste = await google.standorte();
+      const zuordnung = {}, titel = {};
+      for (const p of PROFIL_IDS) {
+        const ort = liste.find((s) => s.standort === String(f.get(p) ?? ''));
+        zuordnung[p] = ort?.standort ?? '';
+        titel[p] = ort?.titel ?? '';
+      }
+      if (zuordnung.wilts && zuordnung.wilts === zuordnung.box) return weiter(res, '/bewertungen', 'Beide Profile zeigen auf denselben Standort, bitte prüfen');
+      google.ordneStandorteZu(zuordnung, titel);
+      const r = await gleicheAb({ anlass: 'Zuordnung' });
+      return weiter(res, '/bewertungen', `Zuordnung gespeichert. ${r.ergebnis}`);
+    }
+    if (url.pathname === '/bewertungen/abrufen') {
+      const r = await gleicheAb({ anlass: 'von Hand' });
+      return weiter(res, '/bewertungen', r.ergebnis);
+    }
+    const bw = /^\/bewertungen\/([a-z]+)\/([\w-]{1,200})\/(speichern|vorschlagen|veroeffentlichen|erledigt|oeffnen)$/.exec(url.pathname);
+    if (bw) {
+      const [, profil, id, aktion] = bw;
+      const zurueck = (text) => { res.writeHead(303, { Location: `/bewertungen?m=${encodeURIComponent(text)}#b-${id}` }); res.end(); };
+      switch (aktion) {
+        case 'speichern': return zurueck(speichereVorschlag(profil, id, (await formular(req)).get('text')) ? 'Entwurf gespeichert' : 'Keine Änderung am Text');
+        case 'vorschlagen': await schlageNeuVor(profil, id); return zurueck('Antwortvorschlag erstellt');
+        case 'veroeffentlichen': await veroeffentliche(profil, id, (await formular(req)).get('text')); return zurueck('Antwort bei Google veröffentlicht');
+        case 'erledigt': setzeStatus(profil, id, 'erledigt'); return weiter(res, '/bewertungen', 'Ohne Antwort abgehakt');
+        case 'oeffnen': setzeStatus(profil, id, 'offen'); return zurueck('Wieder geöffnet');
+      }
+    }
 
     if (url.pathname === '/postfach') {
       await rufePostfachAb();
@@ -225,6 +287,8 @@ server.listen(PORT, () => {
   console.log(`Backend auf Port ${PORT}, Postfach ${postfach.konfiguriert ? `alle ${POLL_MINUTEN} min` : 'nicht eingerichtet'}${process.env.GITHUB_TROCKEN === '1' ? ', GitHub TROCKEN' : ''}`);
   // Nach einem Neustart laufende Live-Pruefungen wieder aufnehmen
   for (const e of alleEntwuerfe()) if (e.status === 'freigegeben') pruefeLive(e.freitag, { versuche: 3 });
+  bewertungsUhrzeiten = starteZeitplan();
+  console.log(`Google-Bewertungen: ${google.verbunden() ? `Abruf um ${bewertungsUhrzeiten.join(' und ')} Uhr` : google.konfiguriert() ? 'noch nicht verbunden' : 'nicht eingerichtet'}`);
   if (postfach.konfiguriert) {
     setTimeout(rufePostfachAb, 10_000);
     setInterval(rufePostfachAb, POLL_MINUTEN * 60_000);
