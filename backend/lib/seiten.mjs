@@ -77,8 +77,7 @@ details summary{cursor:pointer;color:var(--gruen)}
 .anmelden{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--creme)}
 .anmelden .karte{background:#fff;border:1px solid var(--creme-rand);border-radius:8px;padding:32px 28px;width:100%;max-width:400px;text-align:center}
 .anmelden img{height:110px;width:auto;margin:0 auto 8px;display:block}
-.anmelden h1{font-size:26px;margin:4px 0 2px}
-.anmelden p{margin:0 0 18px;color:var(--leise);font-size:15px}
+.anmelden h1{font-size:26px;margin:4px 0 20px}
 .anmelden form{text-align:left}
 .anmelden button{width:100%;margin-top:16px}
 .anmelden .meldung{background:#fde2e2;color:#9b1c1c;border-radius:6px;padding:8px 12px;font-size:15px;margin-bottom:12px;text-align:left}
@@ -104,7 +103,7 @@ export function anmeldeSeite({ weiter, meldung }) {
 <title>Anmelden · Albert Wilts Backend</title><style>${STIL}</style></head><body>
 <div class="anmelden"><div class="karte">
 <img src="/oeffentlich/logo/albert-wilts-logo.svg" alt="Albert Wilts" width="180" height="110">
-<h1>Wochenangebote</h1><p>Freigabe der Angebote für albert-wilts.de</p>
+<h1>Albert Wilts Portal</h1>
 ${meldung ? `<div class="meldung">${esc(meldung)}</div>` : ''}
 <form method="post" action="/anmelden">
 <input type="hidden" name="weiter" value="${esc(weiter)}">
