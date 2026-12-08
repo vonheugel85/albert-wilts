@@ -1,6 +1,6 @@
 # Backend: Wochenangebote und Google-Bewertungen
 
-Stand: 2026-12-08 (Bereich Google-Bewertungen deployt, noch nicht mit Google verbunden).
+Stand: 2026-12-08 (Bereich Google-Bewertungen deployt, API-Zugang bei Google beantragt, noch nicht verbunden).
 Entscheidungen und Begründungen. Verfahrensdetails stehen als Kommentar am Code in `backend/` (Kopf jeder Datei).
 
 ## Was es tut
@@ -94,6 +94,14 @@ Statusfolge in `backend/lib/bewertungen.mjs`, der Ton der Antworten im Prompt in
   Das Verhalten der echten API ist erst nach der Freigabe prüfbar. Offen ist
   auch, ob Google die Weiterleitungs-URI der sslip.io-Adresse annimmt, der
   Ausweichweg steht im Kopf von `google.mjs`.
+- **Ein Cloud-Projekt der Agentur für alle Profile.** Projekt `Kundenrezensionen`
+  (`kundenrezensionen-491419`, Projektnummer 30692348778) in der Organisation
+  vonheugel.de, Antragsteller bei Google ist das Profil „von Heugel Marketing“
+  (Manuel, 08.12.2026). Grund: Googles Freigabe gilt je Projekt, und die
+  Mail-Domain des Kontos passt zur Website der Agentur, nicht zu der des Kunden.
+  Das Konto verwaltet alle Profile, ein weiterer Kunde braucht also keinen
+  neuen Antrag. Antrag gestellt am 08.12.2026, Anfrage-ID 9-1083000042132,
+  Google nennt sieben bis zehn Arbeitstage.
 
 ## Übergang bis zum DNS-Eintrag (seit 29.11.2026)
 
