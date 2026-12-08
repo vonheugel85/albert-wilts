@@ -33,6 +33,7 @@ const DATA = process.env.DATA_DIR ?? './data';
 const ORDNER = join(DATA, 'bewertungen');
 mkdirSync(ORDNER, { recursive: true });
 const PUBLIC_URL = process.env.PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 8080}`;
+const BISHERIGE_ANTWORTEN = 10; // so viele fruehere Antworten sieht das Modell je Vorschlag
 const MAX_VORSCHLAEGE_JE_LAUF = 10; // Deckel gegen Kosten, falls ein Lauf unerwartet viele "neue" sieht
 // Erstabgleich: Unbeantwortetes, das aelter ist, gilt als Altbestand und wandert abgehakt ins Archiv
 // (dort "Wieder oeffnen"). Sonst stuende am ersten Tag der ganze Rueckstand der letzten Jahre offen.
@@ -246,7 +247,7 @@ export async function gleicheAb({ anlass = 'Zeitplan' } = {}) {
         for (const b of [...neue, ...geaenderte]) {
           if (budget-- <= 0) { vermerke(b, 'Kein Vorschlag in diesem Lauf (Obergrenze), bitte von Hand anfordern'); continue; }
           try {
-            b.vorschlag = await schlageAntwortVor(profil, b);
+            b.vorschlag = await schlageAntwortVor(profil, b, { bisherige: letzteAntworten(daten, b.id) });
             vermerke(b, 'Antwortvorschlag erstellt');
           } catch (e) {
             vermerke(b, `Antwortvorschlag gescheitert: ${e.message}`);
@@ -304,9 +305,24 @@ export function speichereVorschlag(profil, id, text) {
   return true;
 }
 
+/**
+ * Die letzten Antworten eines Profils, neueste zuerst: was bei Google steht, sonst der eigene Entwurf
+ * (auch der abgehakter Import-Eintraege, deren Antwort von Hand bei Google eingefuegt wurde).
+ * Geht in den Vorschlag, damit er sich daneben nicht wiederholt, siehe antwort.mjs.
+ */
+export function letzteAntworten(daten, ausserId, anzahl = BISHERIGE_ANTWORTEN) {
+  const liste = [];
+  for (const b of daten?.bewertungen ?? []) {
+    if (b.id === ausserId || b.entfernt) continue;
+    const a = b.antwort?.text ? b.antwort : b.vorschlag?.text ? b.vorschlag : null;
+    if (a) liste.push({ text: a.text, zeit: String(a.zeit ?? '') });
+  }
+  return liste.sort((x, y) => y.zeit.localeCompare(x.zeit)).slice(0, anzahl).map((a) => a.text);
+}
+
 export async function schlageNeuVor(profil, id) {
   const { d, b } = finde(profil, id);
-  b.vorschlag = await schlageAntwortVor(profil, b);
+  b.vorschlag = await schlageAntwortVor(profil, b, { bisherige: letzteAntworten(d, id) });
   vermerke(b, 'Antwortvorschlag neu erstellt');
   speichereProfil(d);
 }

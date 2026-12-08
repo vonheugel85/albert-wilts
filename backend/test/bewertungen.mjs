@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
 process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'aw-bewertungen-'));
-const { fuehreZusammen, faelligerTermin, leseImport, uebernimmImport, importiereDashboard, ladeProfil } = await import('../lib/bewertungen.mjs');
-const { pruefeAntwort } = await import('../lib/antwort.mjs');
+const { fuehreZusammen, faelligerTermin, leseImport, uebernimmImport, importiereDashboard, ladeProfil, letzteAntworten } = await import('../lib/bewertungen.mjs');
+const { pruefeAntwort, schlageAntwortVor } = await import('../lib/antwort.mjs');
 
 const ORT = 'accounts/1/locations/11';
 const r = (id, extra = {}) => ({ id, name: `${ORT}/reviews/${id}`, autor: 'Erika P.', sterne: 5, text: 'Alles frisch.', erstellt: '2026-12-01T10:00:00Z', geaendert: '2026-12-01T10:00:00Z', antwort: null, ...extra });
@@ -187,4 +187,33 @@ fall('Regelprüfung der Antwort', () => {
   for (const t of ['Danke – gern wieder', 'Obst & Gemüse', 'Wir danken dir sehr', 'Unser hausgemachter Salat', 'Vielen Dank fuer das Lob', 'Sie erhalten einen Gutschein'])
     assert.equal(pruefeAntwort(t).hinweise.length >= 1, true, t);
 });
+fall('Letzte Antworten: neueste zuerst, Google vor Entwurf, ohne die eigene und ohne Entfernte', () => {
+  const daten = { bewertungen: [
+    r('alt', { antwort: { text: 'Antwort alt', zeit: '2026-03-01T10:00:00Z' }, vorschlag: { text: 'Entwurf, der nicht zählt', zeit: '2026-12-06T10:00:00Z' } }),
+    r('entwurf', { vorschlag: { text: 'Entwurf neu', zeit: '2026-12-05T10:00:00Z' } }),
+    r('selbst', { vorschlag: { text: 'Eigener Entwurf', zeit: '2026-12-07T10:00:00Z' } }),
+    r('weg', { entfernt: true, vorschlag: { text: 'Entfernt', zeit: '2026-12-07T11:00:00Z' } }),
+    r('leer'),
+    r('mitte', { antwort: { text: 'Antwort Mitte', zeit: '2026-11-01T10:00:00Z' } }),
+  ] };
+  assert.deepEqual(letzteAntworten(daten, 'selbst'), ['Entwurf neu', 'Antwort Mitte', 'Antwort alt']);
+  assert.deepEqual(letzteAntworten(daten, 'selbst', 2), ['Entwurf neu', 'Antwort Mitte']);
+  assert.deepEqual(letzteAntworten(null, 'x'), []);
+});
+
+// Ohne Netz: eine Attrappe statt des Modells zeigt, was beim Modell ankommt.
+{
+  const anfragen = [];
+  const attrappe = { beta: { messages: { parse: async (a) => { anfragen.push(a); return { stop_reason: 'end_turn', model: 'attrappe', parsed_output: { einschaetzung: 'positiv', antwort: ' Moin,\n\ndanke. ', hinweis: '' } }; } } } };
+  const v = await schlageAntwortVor('box', r('x'), { client: attrappe, bisherige: ['Erste frühere Antwort', 'Zweite frühere Antwort'] });
+  await schlageAntwortVor('box', r('x'), { client: attrappe });
+  fall('Vorschlag gibt die bisherigen Antworten an das Modell, ohne sie fehlt der Abschnitt', () => {
+    assert.equal(v.text, 'Moin,\n\ndanke.');
+    const [mit, ohne] = anfragen.map((a) => a.messages[0].content);
+    assert.match(mit, /<bisherige_antworten>\n<antwort nr="1">\nErste frühere Antwort\n<\/antwort>\n<antwort nr="2">\nZweite frühere Antwort\n<\/antwort>\n<\/bisherige_antworten>/);
+    assert.equal(mit.indexOf('<bisherige_antworten>') < mit.indexOf('<bewertung>'), true);
+    assert.equal(ohne.includes('bisherige_antworten'), false);
+    assert.match(anfragen[0].system, /<bisherige_antworten>/); // der Auftrag dazu steht im Systemtext
+  });
+}
 console.log(`\n${n} Fälle bestanden`);
