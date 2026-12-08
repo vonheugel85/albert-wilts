@@ -1,6 +1,6 @@
 # Backend: Wochenangebote und Google-Bewertungen
 
-Stand: 2026-12-08 (Bereich Google-Bewertungen deployt, API-Zugang bei Google beantragt, noch nicht verbunden).
+Stand: 2026-12-08 (Bereich Google-Bewertungen deployt und mit Google verbunden, Standorte noch nicht zugeordnet: Kontingent 0 bis zur Freigabe des API-Zugangs).
 Entscheidungen und Begründungen. Verfahrensdetails stehen als Kommentar am Code in `backend/` (Kopf jeder Datei).
 
 ## Was es tut
