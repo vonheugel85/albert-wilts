@@ -1,6 +1,6 @@
 # Backend: Wochenangebote und Google-Bewertungen
 
-Stand: 2026-12-08 (Bereich Google-Bewertungen deployt und mit Google verbunden, Standorte noch nicht zugeordnet: Kontingent 0 bis zur Freigabe des API-Zugangs. Überbrückung: Einmal-Import aus dem Dashboard).
+Stand: 2026-12-09 (Google hat den API-Zugang freigegeben, beide Standorte sind zugeordnet, der erste Abruf über die API ist gelaufen. Eine Antwort ist über die API noch nicht veröffentlicht worden).
 Entscheidungen und Begründungen. Verfahrensdetails stehen als Kommentar am Code in `backend/` (Kopf jeder Datei).
 
 ## Was es tut
@@ -91,8 +91,10 @@ Statusfolge in `backend/lib/bewertungen.mjs`, der Ton der Antworten im Prompt in
   prüft `pruefeAntwort` zusätzlich ohne Modell.
 - **Getestet gegen ein nachgebautes Google** (`backend/test/google-attrappe.mjs`),
   nicht gegen das echte: Anmeldung, Blättern über mehrere Seiten, Antworten.
-  Das Verhalten der echten API ist erst nach der Freigabe prüfbar. Die
-  Weiterleitungs-URI der sslip.io-Adresse hat Google angenommen (08.12.2026).
+  Die Weiterleitungs-URI der sslip.io-Adresse hat Google angenommen (08.12.2026).
+  Gegen das echte Google geprüft am 09.12.2026: Standortliste und Abruf der
+  Bewertungen. Das Veröffentlichen einer Antwort über die API ist noch
+  ungeprüft, es war keine Bewertung offen.
 - **Einmal-Import aus dem Dashboard als Überbrückung** (Manuel, 08.12.2026).
   Solange das Kontingent auf 0 steht, kommen die Bewertungen einmalig als Datei
   ins Portal, ausgelesen im Unternehmensprofil-Dashboard. Lesen, Vorschlag und
@@ -103,6 +105,9 @@ Statusfolge in `backend/lib/bewertungen.mjs`, der Ton der Antworten im Prompt in
   die Kennungen aus dem Dashboard denen der API entsprechen, ist ungeprüft,
   deshalb greift ersatzweise der Abgleich über Autor, Sterne und Text
   (`importiereDashboard` und `fuehreZusammen` in `backend/lib/bewertungen.mjs`).
+  Der erste Abruf am 09.12.2026 ergab dieselben Zahlen wie der Import (155 und
+  18 Bewertungen, keine neu, keine doppelt), die ungefähren Datumsangaben sind
+  durch die von Google ersetzt.
 - **Ein Cloud-Projekt der Agentur für alle Profile.** Projekt `Kundenrezensionen`
   (`kundenrezensionen-491419`, Projektnummer 30692348778) in der Organisation
   vonheugel.de, Antragsteller bei Google ist das Profil „von Heugel Marketing“
@@ -110,7 +115,8 @@ Statusfolge in `backend/lib/bewertungen.mjs`, der Ton der Antworten im Prompt in
   Mail-Domain des Kontos passt zur Website der Agentur, nicht zu der des Kunden.
   Das Konto verwaltet alle Profile, ein weiterer Kunde braucht also keinen
   neuen Antrag. Antrag gestellt am 08.12.2026, Anfrage-ID 9-1083000042132,
-  Google nennt sieben bis zehn Arbeitstage.
+  freigegeben am 09.12.2026 mit 300 Anfragen pro Minute. Die „Google My
+  Business API“ ist seitdem im Projekt aktiviert.
 
 ## Übergang bis zum DNS-Eintrag (seit 29.11.2026)
 
