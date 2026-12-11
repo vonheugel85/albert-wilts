@@ -5,6 +5,12 @@
 // Produkte (Kartoffeln, Hähnchenkeulen, Geflügelsalat) behalten so ihre Texte, statt jede
 // Woche neu formuliert zu werden.
 //
+// Zubereitung gehoert nicht in die Zustandsbeschreibung: Am 11.12.2026 standen die frischen
+// Rinderrouladen mit "Klassisch gefuellt und lange geschmort" auf der Seite. Kunden kamen in den
+// Ladenverkauf und wollten fertig gebratene, gefuellte Rouladen mit Sosse (Anke Wilts). Der Satz
+// war als Zubereitungsidee gemeint, las sich aber als Eigenschaft der Ware. Daher die Regel im
+// System-Prompt, dass Zubereitungsschritte erkennbar ein Vorschlag sein muessen.
+//
 // Zugang: ANTHROPIC_API_KEY in der Umgebung.
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
@@ -34,6 +40,7 @@ Schreibregeln, ohne Ausnahme:
 - Ansprache Sie, nie du.
 - Zahlen bis zwölf im Fließtext ausschreiben.
 - Der Laden heißt Ladenverkauf.
+- Du beschreibst die Ware in dem Zustand, in dem sie über die Theke geht. Zubereitungsschritte wie füllen, braten, schmoren oder garen schreibst du nur so, dass sie erkennbar ein Vorschlag für zu Hause sind ("Gut geeignet zum Schmoren"), nie als Eigenschaft der Ware ("Klassisch gefüllt und lange geschmort"). Rohe Ware darf nie klingen, als wäre sie fertig zubereitet, gefüllt, gepökelt oder gebraten. Steht ein solcher Schritt auf dem Blatt und ist unklar, ob die Ware ihn schon hinter sich hat, lässt du ihn weg und schreibst die Zeile in unsicher.
 - "Hausgemacht", "Manufaktur", "eigene Herstellung" und ähnliches übernimmst du nicht vom Blatt. Albert Wilts stellt nur marinierte Pfannengerichte selbst her, Feinkost kommt von Zulieferern. Lass solche Wörter weg: aus "Hausgemachter Geflügelsalat" wird "Geflügelsalat".
 
 dauerhaft ist nur für Standardartikel, die jede Woche gelten. Bisher ist das nur "Frische Hähnchenkeulen", Kategorie "Jede Woche für Sie".

@@ -54,13 +54,13 @@ export const wochen = [
         id: "rinderrouladen",
         kategorie: "Rind",
         titel: "Frische Rinderrouladen",
-        beschreibung: "Aus der Rinderoberschale geschnitten.",
+        beschreibung: "Roh und ungefüllt, aus der Rinderoberschale geschnitten.",
         preis: "17,90 €",
         einheit: "pro kg",
         orte: [
           "laden"
         ],
-        detail: "Frische Rinderrouladen, aus der Oberschale vom Rind geschnitten. Klassisch gefüllt und lange geschmort."
+        detail: "Frische Rinderrouladen, roh aus der Oberschale vom Rind geschnitten. Sie sind nicht gefüllt und nicht gebraten, das Füllen und Schmoren übernehmen Sie zu Hause."
       },
       {
         id: "schweine-backschinken",

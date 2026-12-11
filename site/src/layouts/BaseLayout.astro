@@ -140,13 +140,29 @@ const extraJsonLd = jsonLd
     <Lightbox />
     <script>
       /* Hintergrundvideos (Startseite, Box): Autoplay explizit anstossen, Safari startet muted-Videos sonst nicht
-         zuverlaessig. Bei "Bewegung reduzieren" bleibt das Poster stehen. (V3, 2026-10-23) */
+         zuverlaessig. Bei "Bewegung reduzieren" bleibt das Poster stehen. (V3, 2026-10-23)
+         Lehnt der Browser den Start ab (NotAllowedError, gemessen am 09.12.2026 mit gesperrtem Autoplay),
+         wird er bei der ersten Beruehrung, dem ersten Klick oder Tastendruck nachgeholt: innerhalb einer
+         Nutzeraktion ist play() erlaubt. Vorher blieb es beim einen Versuch und damit dauerhaft beim Standbild.
+         play() wird sofort gerufen, nicht erst nach loadeddata: mit preload="metadata" laedt ein Browser,
+         der Autoplay ablehnt, keine Bilddaten, das Ereignis kaeme dort nie. */
       const reduziert = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const wartend = new Set<HTMLVideoElement>();
+      const GESTEN = ['pointerup', 'touchend', 'click', 'keydown'];
+      const nachholen = () => {
+        for (const v of wartend) v.play().then(() => wartend.delete(v)).catch(() => {});
+        // Erst abmelden, wenn alle laufen; die Versprechen sind hier noch offen, also einen Takt spaeter pruefen.
+        setTimeout(() => {
+          if (!wartend.size) for (const g of GESTEN) removeEventListener(g, nachholen, true);
+        }, 1000);
+      };
       for (const v of document.querySelectorAll<HTMLVideoElement>('video[autoplay][muted]')) {
         if (reduziert) { v.removeAttribute('autoplay'); v.pause(); continue; }
         v.muted = true;
-        const start = () => v.play().catch(() => {});
-        if (v.readyState >= 2) start(); else v.addEventListener('loadeddata', start, { once: true });
+        v.play().catch(() => {
+          if (!wartend.size) for (const g of GESTEN) addEventListener(g, nachholen, { capture: true, passive: true });
+          wartend.add(v);
+        });
       }
     </script>
     <script>
