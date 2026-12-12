@@ -1,0 +1,257 @@
+---
+/*
+  WeihnachtsPopup.astro – Hinweis auf die Vorbestellung, nur auf /aktuelle-angebote (12.12.2026).
+
+  Inhalt und Aufbau folgen dem A1-Plakat "Jetzt Ihr Weihnachtsessen vorbestellen"
+  (Druckfassung vom 16.11.2026). Das Plakat selbst liegt nicht als Bild im Popup:
+  A1 hoch ist auf einem Telefon nicht lesbar, und Nummer und Mail sollen antippbar sein.
+  Alle Angaben stehen ausfuehrlich auf /weihnachtsverkauf#vorbestellen, dorthin fuehrt der Knopf.
+
+  Wann es erscheint:
+  - nur bis Bestellschluss, danach rendert die Komponente gar nichts (gleicher Stichtag
+    wie WeihnachtsTeaser.astro). Umschaltung beim Build, die Site wird mit jedem Push gebaut.
+  - erst, wenn der Besucher ueber die Cookies entschieden hat. Sonst laegen zwei Dialoge
+    uebereinander, und der native Modal-Dialog deckt das Einwilligungsbanner zu.
+  - einmal je Browser. Wer schliesst, bekommt es nicht wieder (localStorage, Schluessel mit
+    Jahreszahl, damit die naechste Saison frei anfaengt).
+
+  Fuer das naechste Jahr: Datum, Schluessel und Texte unten anpassen, Einbindung bleibt.
+*/
+import Button from './Button.astro';
+
+const bestellschluss = new Date('2026-12-19T00:00:00+01:00');
+const zeigen = new Date() < bestellschluss;
+
+const produkte = ['Ganze Puten', 'Flugenten', 'Gänse', 'Kaninchen', 'Wildfleisch'];
+---
+
+{zeigen && (
+  <dialog class="wp" data-weihnachts-popup aria-labelledby="wp-titel">
+    <button type="button" class="wp-schliessen" data-wp-close aria-label="Hinweis schließen">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+
+    {/* Fokus beim Oeffnen auf die Karte, nicht auf das Kreuz: sonst liegt beim Aufklappen
+        ein dicker Fokusring auf dem Schliessen-Knopf (Safari, gemessen 12.12.2026). */}
+    <div class="wp-inside" tabindex="-1" autofocus>
+      <img
+        class="wp-hirsch"
+        src="/bilder/stimmung/weihnachtsverkauf-hirsch-klein.webp"
+        alt=""
+        aria-hidden="true"
+        width="280"
+        height="359"
+        loading="lazy"
+        decoding="async"
+      />
+
+      <p class="wp-eyebrow">Jetzt Ihr Weihnachtsessen vorbestellen</p>
+      <h2 class="wp-titel" id="wp-titel">Bestellschluss ist Freitag,<br />18. Dezember 2026</h2>
+
+      <ul class="wp-chips" aria-label="Zum Vorbestellen">
+        {produkte.map((p) => <li>{p}</li>)}
+      </ul>
+
+      <dl class="wp-wege">
+        <div class="wp-weg">
+          <dt>Telefonisch</dt>
+          <dd><a href="tel:+49493491060">04934 91060</a></dd>
+        </div>
+        <div class="wp-weg">
+          <dt>Per E-Mail</dt>
+          <dd><a href="mailto:info@albert-wilts.de">info@albert-wilts.de</a></dd>
+        </div>
+        <div class="wp-weg">
+          <dt>Persönlich</dt>
+          <dd><span class="wp-weg-text">Im Ladenverkauf und am Marktstand</span></dd>
+        </div>
+      </dl>
+
+      <div class="wp-actions">
+        <Button href="/weihnachtsverkauf/#vorbestellen" label="Alle Termine und Infos" />
+        <button type="button" class="wp-spaeter" data-wp-close>Später</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    /* Siehe Kopf der Komponente: Stichtag haelt der Build, hier steht nur das Wann und Wie oft. */
+    const dlg = document.querySelector('[data-weihnachts-popup]') as HTMLDialogElement | null;
+    if (dlg) {
+      const SCHLUESSEL = 'aw_weihnachten_2026';
+      const lies = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+
+      const zeigen = () => {
+        if (dlg.open || lies(SCHLUESSEL)) return;
+        dlg.showModal();
+        document.documentElement.classList.add('wp-offen');
+      };
+
+      const schliessen = () => dlg.close();
+      dlg.addEventListener('close', () => {
+        document.documentElement.classList.remove('wp-offen');
+        try { localStorage.setItem(SCHLUESSEL, 'zu'); } catch { /* privater Modus: dann eben jedes Mal */ }
+      });
+      for (const b of dlg.querySelectorAll('[data-wp-close]')) b.addEventListener('click', schliessen);
+      /* Klick auf den Hintergrund: der Dialog selbst ist die ganze Flaeche, die Karte liegt darin. */
+      dlg.addEventListener('click', (e) => { if (e.target === dlg) schliessen(); });
+
+      if (!lies(SCHLUESSEL)) {
+        /* Erst nach der Cookie-Entscheidung, sonst deckt der Modal-Dialog das Banner zu.
+           Das Banner meldet beim Laden auch ohne Entscheidung einmal seinen Stand, deshalb
+           zaehlt nicht das Ereignis selbst, sondern ob danach etwas gespeichert ist. */
+        if (lies('aw_consent')) setTimeout(zeigen, 1200);
+        else document.addEventListener('aw:consent-change', function warte() {
+          if (!lies('aw_consent')) return;
+          document.removeEventListener('aw:consent-change', warte);
+          setTimeout(zeigen, 700);
+        });
+      }
+    }
+  </script>
+)}
+
+<style>
+  /* Farben und Anmutung wie die Druckmotive und /weihnachtsverkauf */
+  .wp {
+    border: 0;
+    padding: 0;
+    margin: auto;
+    width: min(540px, calc(100vw - 32px));
+    max-width: none;
+    max-height: calc(100vh - 32px);
+    /* Scrollt der Dialog statt der Karte, bleibt die Karte ein Block und der Hirsch darf
+       ueber den Rand hinausragen, ohne eine Bildlaufleiste auszuloesen. */
+    overflow-y: auto;
+    background: transparent;
+    color: #333;
+  }
+  .wp::backdrop { background: rgba(20, 24, 20, 0.6); }
+
+  .wp-inside {
+    position: relative;
+    outline: none; /* nur Fokusziel beim Oeffnen, kein sichtbarer Rahmen */
+    overflow: hidden;
+    background: #F7F4E5;
+    border: 1px solid #E8E2CB;
+    border-radius: 10px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3);
+    padding: 32px 32px 28px;
+  }
+  /* Text ueber dem Hirsch: beide positioniert, die Reihenfolge im Markup entscheidet. */
+  .wp-inside > :not(.wp-hirsch) { position: relative; }
+
+  .wp-eyebrow {
+    font-family: var(--font-display);
+    font-size: 20px;
+    line-height: 26px;
+    color: #4F7146;
+    margin: 0 0 6px;
+    max-width: 320px;
+  }
+  .wp-titel {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 26px;
+    line-height: 33px;
+    color: #EF7F1A;
+    margin: 0 0 18px;
+    max-width: 320px;
+  }
+
+  .wp-chips {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 20px;
+    padding: 0;
+    max-width: 330px;
+  }
+  .wp-chips li {
+    background: #EDF0E4;
+    color: #3F5B38;
+    font-size: 14px;
+    line-height: 20px;
+    padding: 5px 12px;
+    border-radius: 999px;
+  }
+
+  .wp-wege { margin: 0 0 22px; max-width: 330px; }
+  .wp-weg { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 2px 0; border-top: 1px solid #E8E2CB; }
+  .wp-weg:first-child { border-top: 0; }
+  .wp-weg:last-child { padding-bottom: 8px; }
+  .wp-wege dt { font-size: 13px; line-height: 20px; color: #6B7A66; min-width: 92px; }
+  .wp-wege dd { margin: 0; font-size: 16px; line-height: 24px; color: #333; }
+  .wp-weg-text { display: inline-block; padding: 8px 0; }
+  /* Nummer und Mail sind die eigentlichen Ziele: Flaeche zum Antippen, nicht nur Textzeile. */
+  .wp-wege a { display: inline-block; padding: 8px 0; color: #4F7146; font-weight: 600; text-decoration: none; }
+  .wp-wege a:hover { text-decoration: underline; }
+
+  .wp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+  .wp-spaeter {
+    background: none;
+    border: 0;
+    padding: 4px 0;
+    font-family: inherit;
+    font-size: 15px;
+    color: #6B7A66;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  .wp-spaeter:hover { color: #333; }
+
+  /* Hirsch wie auf dem Plakat: rechts unten, hinter dem Text, nur als Stimmung. */
+  .wp-hirsch {
+    position: absolute;
+    right: -22px;
+    bottom: -10px;
+    width: 200px;
+    height: auto;
+    opacity: 0.45;
+    pointer-events: none;
+  }
+
+  .wp-schliessen {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(255, 255, 255, 0.75);
+    color: #4F7146;
+    border: 1px solid #E8E2CB;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .wp-schliessen:hover { background: #fff; }
+  .wp-schliessen svg { display: block; }
+  .wp-schliessen:focus-visible,
+  .wp-spaeter:focus-visible { outline: 3px solid rgba(79, 113, 70, 0.45); outline-offset: 2px; }
+
+  @media (max-width: 560px) {
+    .wp-inside { padding: 28px 22px 24px; }
+    .wp-titel { font-size: 23px; line-height: 30px; }
+    .wp-eyebrow, .wp-titel, .wp-chips, .wp-wege { max-width: none; }
+    .wp-hirsch { width: 130px; right: -18px; bottom: -10px; opacity: 0.3; }
+    .wp-wege dt { min-width: 84px; }
+  }
+</style>
+
+<style is:global>
+  html.wp-offen { overflow: hidden; }
+  /* Der Dialog liegt im Top-Layer, die Einblendung bleibt dezent. */
+  dialog.wp[open] { animation: wp-auf 0.22s ease-out; }
+  @keyframes wp-auf {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    dialog.wp[open] { animation: none; }
+  }
+</style>

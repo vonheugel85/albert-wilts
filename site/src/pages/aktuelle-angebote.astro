@@ -3,6 +3,7 @@ import BaseLayout        from '../layouts/BaseLayout.astro';
 import Section           from '../components/Section.astro';
 import Button            from '../components/Button.astro';
 import NewsletterSection from '../components/NewsletterSection.astro';
+import WeihnachtsPopup   from '../components/WeihnachtsPopup.astro';
 import { wochen, ortLabel, ortDetail, saisonHinweis } from '../data/angebote.js';
 
 // ISO-Kalenderwoche aus dem Gueltigkeitsbeginn; haelt sich beim Datentausch von selbst aktuell.
@@ -204,6 +205,8 @@ const letzteBis = wochen[wochen.length - 1].zeitraum.bis;
       </div>
     </dialog>
   )))}
+
+  <WeihnachtsPopup />
 
 </BaseLayout>
 
