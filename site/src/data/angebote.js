@@ -29,9 +29,15 @@ export const ortDetail = {
 export { wochen } from './angebote-wochen.js';
 
 // Saisonaler Hinweis unter dem Angebotsraster. Auf null setzen, wenn keiner ansteht.
-export const saisonHinweis = {
-  titel: 'Weihnachtsvorbestellung ab sofort möglich',
-  text: 'Ganze Puten, Flugenten, Gänse, Kaninchen, Wildfleisch und mehr: Sprechen Sie unser Team am Marktstand oder im Ladenverkauf an.',
-  linkHref: '/weihnachtsverkauf/#vorbestellen',
-  linkLabel: 'Jetzt vorbestellen',
-};
+// Der Weihnachtshinweis endet mit dem Bestellschluss aus data/weihnachten.js, sonst stuende
+// hier im Januar noch "ab sofort moeglich". Umschaltung beim Build.
+import { vorbestellungLaeuft } from './weihnachten.js';
+
+export const saisonHinweis = vorbestellungLaeuft()
+  ? {
+      titel: 'Weihnachtsvorbestellung ab sofort möglich',
+      text: 'Ganze Puten, Flugenten, Gänse, Kaninchen, Wildfleisch und mehr: Sprechen Sie unser Team am Marktstand oder im Ladenverkauf an.',
+      linkHref: '/weihnachtsverkauf/#vorbestellen',
+      linkLabel: 'Jetzt vorbestellen',
+    }
+  : null;

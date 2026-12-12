@@ -5,14 +5,17 @@
 
   Schaltet beim Build nach Datum um, die Site wird mit jedem Push neu gebaut:
     bis Freitag, 27.11.2026, 18 Uhr   Einladung zum Weihnachtsverkauf
-    danach bis Fr, 18.12.2026, 18 Uhr  Weihnachtsessen vorbestellen (Bestellschluss)
-    ab Ladenschluss am 18.12.2026      nichts
-  Zwischen Stichtag und naechstem Deploy kann also noch die alte Fassung stehen.
+    danach bis zum Bestellschluss      Weihnachtsessen vorbestellen
+    danach                             nichts
+  Der Bestellschluss steht in data/weihnachten.js, gemeinsam mit Popup, Saisonhinweis
+  und der Weiterleitung im Server.
+  Zwischen Stichtag und naechstem Deploy kann noch die alte Fassung stehen.
   Fuer das naechste Jahr: Daten und Texte unten anpassen, Einbindungen bleiben.
 */
+import { bestellschluss } from '../data/weihnachten.js';
+
 const jetzt = new Date();
 const verkaufEnde = new Date('2026-11-27T18:00:00+01:00');
-const bestellschluss = new Date('2026-12-18T18:00:00+01:00');
 
 const phase = jetzt < verkaufEnde ? 'verkauf' : jetzt < bestellschluss ? 'vorbestellen' : null;
 

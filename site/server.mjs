@@ -46,6 +46,19 @@ const PORT = Number(process.env.PORT || 3000);
 const DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), 'dist');
 const CANONICAL_HOST = 'albert-wilts.de';
 
+// Bestellschluss der Weihnachtsvorbestellung, dieselbe Quelle wie fuer Popup, Teaser und
+// Saisonhinweis. Hier zur Laufzeit geprueft, nicht beim Build: die Weiterleitung greift
+// damit zum Stichtag, auch wenn danach kein Deploy laeuft.
+// Dynamischer Import mit Auffanglinie: fehlt die Datei einmal im Image, bleibt nur die
+// Weiterleitung aus. Der Server startet trotzdem, die Seite ist dann weiter erreichbar.
+let bestellschluss = null;
+try {
+  ({ bestellschluss } = await import('./src/data/weihnachten.js'));
+} catch (e) {
+  console.warn('Bestellschluss nicht lesbar, Weihnachts-Weiterleitung bleibt aus:', e.message);
+}
+const vorbestellungVorbei = () => bestellschluss !== null && new Date() >= bestellschluss;
+
 // Adressen der alten WordPress-Seite, die bis zum 27.10.2026 lief. Quelle ist deren
 // wp-sitemap.xml, am 27.10.2026 ueber die alte Server-IP abgerufen, abgeglichen mit dem
 // Google-Index. Ziel ist jeweils die inhaltlich naechste neue Seite, damit Besucher und
@@ -508,8 +521,23 @@ const server = http.createServer(async (req, res) => {
   // https://weihnachtsaktion.albert-wilts.de/?utm_source=<flyer|plakat|...>&utm_medium=qr&utm_campaign=weihnachtsverkauf-2026
   // 302, weil die Adresse nur fuer die Kampagne lebt. Ziel ist die Newsletter-Aktion auf der
   // Weihnachtsseite, die utm-Parameter bleiben fuer die Auswertung erhalten. Der Pfad zaehlt nicht.
+  // Ziel war bis zum 12.12.2026 die Newsletter-Aktion mit der Knabbersalami (#dankeschoen).
+  // Der Vorrat ist aufgebraucht, der Abschnitt ist von der Seite entfernt, der Anker liefe
+  // ins Leere. Die gedruckten QR-Codes bleiben im Umlauf, deshalb jetzt auf die Vorbestellung
+  // und nach dem Bestellschluss auf den Ladenverkauf.
   if (host === `weihnachtsaktion.${CANONICAL_HOST}`) {
-    return redirect(res, `https://${CANONICAL_HOST}/weihnachtsverkauf/${search}#dankeschoen`, 302);
+    const ziel = vorbestellungVorbei()
+      ? `/ladenverkauf/${search}`
+      : `/weihnachtsverkauf/${search}#vorbestellen`;
+    return redirect(res, `https://${CANONICAL_HOST}${ziel}`, 302);
+  }
+
+  // Saisonseite: nach dem Bestellschluss auf den Ladenverkauf. 302, nicht 301, weil die
+  // Seite naechstes Jahr wiederkommt und ein 301 dauerhaft in Browser-Caches haengt.
+  // Greift auch fuer /weihnachtsverkauf ohne Schlussstrich, vor der Trailing-Slash-Logik,
+  // sonst entstuenden zwei Spruenge.
+  if (vorbestellungVorbei() && /^\/weihnachtsverkauf\/?$/.test(url.pathname)) {
+    return redirect(res, `https://${CANONICAL_HOST}/ladenverkauf/${search}`, 302);
   }
 
   // Legacy-Redirects vor der Trailing-Slash-Logik, sonst entstuenden zwei Spruenge

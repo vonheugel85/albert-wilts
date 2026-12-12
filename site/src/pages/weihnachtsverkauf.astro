@@ -1,9 +1,17 @@
 ---
-// Weihnachtsverkauf 2026 (Freitag, 27.11.2026) und Weihnachtsessen-Vorbestellung.
-// Texte aus den freigegebenen Druckdaten von Verena Tapper: Flyer und Plakat A1 (Reinzeichnung
-// 14.11.2026), Plakat "Weihnachtsessen vorbestellen" (Layout 14.11.2026). Bei Textaenderungen
-// Druck und Seite gleich halten.
-// Saisonseite: nach Weihnachten auf das naechste Jahr umstellen oder auf noindex setzen.
+// Weihnachtsessen-Vorbestellung 2026. Bestellschluss steht in data/weihnachten.js.
+// Texte aus den freigegebenen Druckdaten von Verena Tapper: Plakat "Weihnachtsessen
+// vorbestellen" (Layout 14.11.2026). Bei Textaenderungen Druck und Seite gleich halten.
+//
+// Die Einladung zum Weihnachtsverkauf am 27.11.2026 stand bis zum 12.12.2026 hier und ist
+// entfernt: Hero, Trustbar, Programm ("Das erwartet Sie bei uns"), Veranstaltungs-Markup und
+// Schlussabsatz warben zwei Wochen nach dem Termin weiter dafuer. Wer ueber Popup oder Teaser
+// auf "Jetzt vorbestellen" kam, landete zuerst in einer abgelaufenen Einladung (Manuel,
+// 12.12.2026). Fuer das naechste Jahr aus der Druckfassung neu aufbauen, nicht aus dem Archiv
+// zurueckholen: Termine, Programm und Mitwirkende aendern sich jedes Jahr.
+//
+// Nach dem Bestellschluss leitet server.mjs diese Seite auf /ladenverkauf/ weiter, zur
+// Laufzeit und damit ohne Deploy.
 // Hirsch und die beiden Zweige sind aus Verenas SVG-Exporten gerendert (Hirsch.svg 2,3 MB, als SVG
 // zu schwer), transparent als WebP. Die Knabbersalami stammt aus dem Plakat (Bild mit Maske).
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -12,26 +20,6 @@ import Button     from '../components/Button.astro';
 
 const siteBase  = Astro.site ?? new URL('https://albert-wilts.de');
 const canonical = new URL(Astro.url.pathname, siteBase).href;
-
-const festessen = [
-  'Wildfleisch: Reh, Hirsch, Wildschwein, Hase und Fasan',
-  'Highland-Rindfleisch aus eigener Schlachtung',
-  'Ganze Bauernschinken, luftgetrocknet oder geräuchert',
-  'Gebratene Oldenburger Entenkeulen zum Mitnehmen',
-  'Clementinen, Orangen und Nüsse',
-];
-
-const familie = [
-  'Ballonfrau Jolli für die Kinder',
-  'Monis Neujahrskuchen',
-  'Imbiss mit Bratwurst, Currywurst und Krakauer',
-  'Frischer Fisch, Fischbrötchen und Backfisch von der Fischhandlung Luth Eilts',
-  'Frische Waffeln vom Elternverein krebskranker Kinder',
-  'Große Weihnachtsverlosung zugunsten des Elternvereins',
-  'Kostenloser Kaffee und Sitzgelegenheiten',
-];
-
-const adventsfreitage = ['Freitag, 4. Dezember', 'Freitag, 11. Dezember', 'Freitag, 18. Dezember'];
 
 const vorbestellbar = ['Ganze Puten', 'Flugenten', 'Gänse', 'Kaninchen', 'Wildfleisch'];
 
@@ -42,36 +30,22 @@ const weihnachtswoche = [
   { tag: 'Donnerstag, 24. Dezember', ort: 'Wochenmarkt Emden bis 12 Uhr' },
 ];
 
+// Kein Veranstaltungs-Markup mehr: das Event beschrieb den 27.11.2026 und meldete Google
+// nach dem Termin weiter einen anstehenden Termin. Die Vorbestellung ist keine Veranstaltung.
 const jsonLd = {
   '@context': 'https://schema.org',
-  '@type': 'Event',
-  name: 'Weihnachtsverkauf bei Albert Wilts',
-  description: 'Weihnachtsverkauf im Ladenverkauf in Upgant-Schott: Wildfleisch, Highland-Rindfleisch, Bauernschinken und vieles mehr für Ihr Festessen, dazu Imbiss, Waffeln, Weihnachtsverlosung und kostenloser Kaffee.',
-  startDate: '2026-11-27T08:00:00+01:00',
-  endDate: '2026-11-27T18:00:00+01:00',
-  eventStatus: 'https://schema.org/EventScheduled',
-  eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-  isAccessibleForFree: true,
+  '@type': 'WebPage',
+  name: 'Weihnachtsessen vorbestellen bei Albert Wilts',
+  description: 'Ganze Puten, Flugenten, Gänse, Kaninchen und Wildfleisch zum Fest vorbestellen. Bestellschluss ist Freitag, der 18. Dezember 2026.',
   url: canonical,
-  image: new URL('/bilder/stimmung/weihnachtsverkauf-hirsch.webp', siteBase).href,
-  location: {
-    '@type': 'Place',
-    name: 'Albert Wilts, Ladenverkauf Upgant-Schott',
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: 'Hansestraße 4',
-      postalCode: '26529',
-      addressLocality: 'Upgant-Schott',
-      addressCountry: 'DE',
-    },
-  },
-  organizer: { '@id': `${siteBase}#organization` },
+  isPartOf: { '@id': `${siteBase}#website` },
+  about: { '@id': `${siteBase}#organization` },
 };
 ---
 
 <BaseLayout
-  title="Weihnachtsverkauf am 27. November 2026 in Upgant-Schott | Albert Wilts"
-  description="Einladung zum Weihnachtsverkauf bei Albert Wilts: Freitag, 27. November 2026, 8 bis 18 Uhr im Ladenverkauf in Upgant-Schott. Wild, Rind, Schinken und vieles mehr für Ihr Festessen. Weihnachtsessen jetzt vorbestellen."
+  title="Weihnachtsessen vorbestellen bis 18. Dezember 2026 | Albert Wilts"
+  description="Ganze Puten, Flugenten, Gänse, Kaninchen und Wildfleisch für Ihr Festessen vorbestellen. Bestellschluss ist Freitag, der 18. Dezember 2026. Telefonisch, per E-Mail, im Ladenverkauf in Upgant-Schott oder am Marktstand."
   jsonLd={jsonLd}
 >
 
@@ -80,18 +54,17 @@ const jsonLd = {
     <img class="wv-deko wv-deko--mitte" src="/bilder/stimmung/weihnachtsverkauf-deko-beerenast.webp" alt="" aria-hidden="true" width="360" height="338" loading="eager" decoding="async" />
     <div class="wv-hero-inside">
       <div class="wv-hero-text">
-        <p class="wv-eyebrow">Einladung zum</p>
-        <h1 id="wv-titel">Weihnachtsverkauf</h1>
-        <p class="wv-datum">Freitag, 27. November 2026</p>
-        <p class="wv-zeit">8 bis 18 Uhr</p>
-        <p class="wv-tradition">Wie jedes Jahr am Freitag vor dem 1.&nbsp;Advent</p>
+        <p class="wv-eyebrow">Noch bis zum Bestellschluss</p>
+        <h1 id="wv-titel">Weihnachtsessen vorbestellen</h1>
+        <p class="wv-datum">Freitag, 18. Dezember 2026</p>
+        <p class="wv-tradition">Ganze Puten, Flugenten, Gänse, Kaninchen und Wildfleisch</p>
         <p class="wv-ort">
-          <strong>Im Ladenverkauf in Upgant-Schott</strong><br />
-          Hansestraße 4, 26529 Upgant-Schott. Parkplätze direkt am Gebäude.
+          <strong>Telefonisch, per E-Mail oder persönlich</strong><br />
+          Im Ladenverkauf in der Hansestraße 4 in Upgant-Schott und an unseren Marktständen.
         </p>
         <div class="wv-hero-actions">
-          <Button href="#programm" label="Das erwartet Sie" />
-          <Button href="#vorbestellen" variant="link" label="Weihnachtsessen vorbestellen" />
+          <Button href="#vorbestellen" label="So bestellen Sie" />
+          <a href="tel:+49493491060" class="wv-hero-tel">oder anrufen: <strong>04934 91060</strong></a>
         </div>
       </div>
       <div class="wv-hero-bild">
@@ -109,87 +82,16 @@ const jsonLd = {
 
   <section class="sub-trustbar">
     <div class="sub-trustbar-inside">
-      <span class="sub-trustbar-item">Freitag, 27. November 2026</span>
-      <span class="sub-trustbar-item">8 bis 18 Uhr</span>
+      <span class="sub-trustbar-item">Bestellschluss 18. Dezember</span>
+      <span class="sub-trustbar-item">Abholtag 23. Dezember</span>
+      <span class="sub-trustbar-item">04934 91060</span>
       <span class="sub-trustbar-item">Hansestraße 4, Upgant-Schott</span>
-      <span class="sub-trustbar-item">Kostenloser Kaffee</span>
     </div>
   </section>
 
-  <Section bg="#fff" id="programm">
-    <h2 class="sub-h2-center">Das erwartet Sie bei uns</h2>
-    <p class="sub-lead-center">Wild, Rind, Schinken und vieles mehr für Ihr Festessen. Und für die ganze Familie ist auch etwas dabei.</p>
-    <div class="sub-featcols sub-featcols--2">
-      <div class="sub-featcol sub-featcol-top">
-        <h3>Frisch für Ihr Festessen</h3>
-        <ul class="sub-check wv-liste">
-          {festessen.map((p) => <li>{p}</li>)}
-        </ul>
-      </div>
-      <div class="sub-featcol sub-featcol-top">
-        <h3>Für die ganze Familie</h3>
-        <ul class="sub-check wv-liste">
-          {familie.map((p) => <li>{p}</li>)}
-        </ul>
-      </div>
-    </div>
-  </Section>
-
-  <section class="wv-dank section-pad" id="dankeschoen" aria-labelledby="wv-dank-titel">
-    <div class="wv-dank-inside">
-      <div class="wv-dank-text">
-        <span class="sub-highlight-badge">Unser Dankeschön für Sie</span>
-        <h2 id="wv-dank-titel">Newsletter anmelden, Knabbersalami mitnehmen</h2>
-        <p>Sie bekommen unsere Angebote jede Woche per E-Mail. Als Dankeschön schenken wir Ihnen ein Paket Geflügel-Knabbersalami.</p>
-
-        <form class="wv-form" action="/api/formular" method="post" aria-label="Newsletter-Anmeldung" data-formular>
-          <input type="hidden" name="formular" value="newsletter">
-          <input type="text" name="_gotcha" class="sub-form-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <div class="sub-form-hp" aria-hidden="true"><label for="wv-geburtstag">Geburtstag</label><input id="wv-geburtstag" type="text" name="geburtstag" placeholder="TT.MM.JJJJ" tabindex="-1" autocomplete="off"></div>
-          <div class="wv-form-row">
-            <label for="wv-email" class="sr-only">E-Mail-Adresse</label>
-            <input id="wv-email" type="email" name="email" placeholder="E-Mail-Adresse" class="wv-form-input" autocomplete="email" required />
-            <button type="submit" class="wv-form-btn">Anmelden</button>
-          </div>
-          <div class="nl-namen">
-            <label for="wv-vorname" class="sr-only">Vorname</label>
-            <input id="wv-vorname" type="text" name="vorname" placeholder="Vorname" class="nl-namen-input" autocomplete="given-name" maxlength="80" required />
-            <label for="wv-nachname" class="sr-only">Nachname</label>
-            <input id="wv-nachname" type="text" name="nachname" placeholder="Nachname" class="nl-namen-input" autocomplete="family-name" maxlength="80" required />
-          </div>
-          <p class="wv-form-hinweis">Sie erhalten eine E-Mail zur Bestätigung. Kein Spam, Abmeldung jederzeit möglich. Es gilt unsere <a href="/datenschutz">Datenschutzerklärung</a>.</p>
-          <p class="wv-form-hinweis sub-form-status" data-formular-status role="alert" hidden></p>
-        </form>
-
-        <p class="wv-teilnahme"><strong>So geht es:</strong> Bestätigungs-Mail im Ladenverkauf zeigen. Bis einschließlich 18. Dezember, ein Paket pro Person, solange der Vorrat reicht.</p>
-      </div>
-      <div class="wv-dank-bild">
-        <img
-          src="/bilder/stimmung/gefluegel-knabbersalami-weihnachtsaktion.webp"
-          alt="Geflügel-Knabbersalami, mehrere Stangen mit Kräutern und Gurkenscheiben"
-          width="900"
-          height="695"
-          loading="lazy"
-          decoding="async"
-        />
-      </div>
-    </div>
-  </section>
-
-  <Section bg="#fff" id="advent">
-    <h2 class="sub-h2-center">Und danach? Jeden Freitag im Advent.</h2>
-    <p class="sub-lead-center">Weihnachtseinkauf im Ladenverkauf, jeweils von 8 bis 18 Uhr.</p>
-    <div class="sub-schedule">
-      <div class="sub-schedule-head">Ladenverkauf Upgant-Schott</div>
-      {adventsfreitage.map((tag) => (
-        <div class="sub-schedule-row">
-          <span class="sub-schedule-day">{tag}</span>
-          <span class="sub-schedule-place">8 bis 18 Uhr</span>
-        </div>
-      ))}
-    </div>
-  </Section>
-
+  {/* Steht direkt hinter dem Hero: die Vorbestellung ist der Zweck der Seite. Bis zum
+      12.12.2026 war sie der vierte Abschnitt, wer ueber "Jetzt vorbestellen" kam, musste
+      erst an Programm, Newsletter und Adventsterminen vorbei. */}
   <Section bg="#F8F8F8" id="vorbestellen">
     <h2 class="sub-h2-center">Jetzt Ihr Weihnachtsessen vorbestellen</h2>
     <p class="sub-lead-center">Bestellschluss ist <strong>Freitag, 18. Dezember 2026</strong>.</p>
@@ -236,10 +138,30 @@ const jsonLd = {
     </div>
   </Section>
 
+  {/* Hier stand bis zum 12.12.2026 der Block "Newsletter anmelden, Knabbersalami mitnehmen"
+      mit eigenem Anmeldeformular. Der Vorrat ist aufgebraucht (Manuel, 12.12.2026), das
+      Versprechen durfte nicht stehen bleiben: Leute melden sich an, fahren nach Upgant-Schott
+      und bekommen nichts. Die Newsletter-Anmeldung gibt es unveraendert auf den anderen
+      Seiten, dieses Formular war eine zweite Fassung nur fuer diese Seite.
+      Fuer das naechste Jahr aus der Druckfassung neu aufbauen, falls es wieder ein
+      Dankeschoen gibt, und dann mit einem Enddatum versehen. */}
+
+  <Section bg="#fff" id="advent">
+    <h2 class="sub-h2-center">Der letzte Freitag vor dem Fest</h2>
+    <p class="sub-lead-center">Am Tag des Bestellschlusses ist der Ladenverkauf wie immer für Sie geöffnet.</p>
+    <div class="sub-schedule">
+      <div class="sub-schedule-head">Ladenverkauf Upgant-Schott</div>
+      <div class="sub-schedule-row">
+        <span class="sub-schedule-day">Freitag, 18. Dezember</span>
+        <span class="sub-schedule-place">8 bis 18 Uhr</span>
+      </div>
+    </div>
+  </Section>
+
   <section class="sub-cta section-pad" id="anfahrt">
     <div class="sub-cta-inside">
-      <h2>Wir sehen uns am 27. November</h2>
-      <p>Ladenverkauf Upgant-Schott, Hansestraße 4, 26529 Upgant-Schott. Parkplätze finden Sie direkt am Gebäude.</p>
+      <h2>Wir sehen uns vor Weihnachten</h2>
+      <p>Ladenverkauf Upgant-Schott, Hansestraße 4, 26529 Upgant-Schott. Parkplätze finden Sie direkt am Gebäude. Am Mittwoch, dem 23. Dezember, sind wir von 8 bis 13 Uhr für Sie da.</p>
       <div class="sub-cta-actions">
         <Button href="https://www.google.com/maps/search/?api=1&query=Albert+Wilts+Hansestra%C3%9Fe+4+Upgant-Schott" label="Route planen" />
         <span class="sub-cta-phone">oder anrufen: <a href="tel:+49493491060" class="sub-phone">04934 91060</a></span>
@@ -295,14 +217,7 @@ const jsonLd = {
     color: #EF7F1A;
     margin: 0;
   }
-  .wv-zeit {
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 28px;
-    line-height: 36px;
-    color: #3B3C42;
-    margin: 0 0 6px;
-  }
+  /* .wv-zeit trug die Uhrzeit des Verkaufstags und ist mit der Einladung entfallen. */
   .wv-tradition {
     font-size: 18px;
     line-height: 27px;
@@ -317,74 +232,20 @@ const jsonLd = {
   }
   .wv-ort strong { color: #3B3C42; }
   .wv-hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 24px; }
-  .wv-hero-bild { align-self: end; padding-top: 32px; }
-  .wv-hero-bild img { display: block; width: 100%; height: auto; }
-
-  /* ── Listen: engerer Abstand als sub-check, sieben Punkte sollen nicht zerfallen ── */
-  .wv-liste { gap: 12px; }
-
-  /* ── Dankeschoen mit Newsletter-Formular ── */
-  .wv-dank { background: #EDF1EA; }
-  .wv-dank-inside {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 0 24px;
-    box-sizing: border-box;
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    gap: 40px 56px;
-    align-items: center;
-  }
-  .wv-dank-text h2 { margin: 16px 0 14px; }
-  .wv-dank-text > p { font-size: 18px; line-height: 27px; color: #555; margin: 0 0 24px; }
-  .wv-dank-bild img { display: block; width: 100%; max-width: 460px; height: auto; margin: 0 auto; }
-  .wv-teilnahme { font-size: 16px; line-height: 26px; color: #555; margin: 20px 0 0; }
-  .wv-teilnahme strong { color: #3B3C42; }
-
-  /* Formular wie NewsletterSection: Feld und Knopf in einer Pille */
-  .wv-form-row {
-    display: flex;
-    align-items: center;
-    max-width: 460px;
-    background: #fff;
-    border: 1px solid #CFD8CB;
-    border-radius: 28px;
-    padding: 5px 6px 5px 10px;
-    box-sizing: border-box;
-  }
-  .wv-form-input {
-    flex: 1 1 auto;
-    min-width: 0;
-    height: 44px;
-    padding: 0 14px;
-    font-family: var(--font-sans);
+  .wv-hero-tel {
     font-size: 17px;
     line-height: 28px;
     color: #3B3C42;
-    background: transparent;
-    border: none;
+    text-decoration: none;
+    padding: 8px 0; /* Tippziel auf dem Telefon, der Text allein waere zu flach */
   }
-  .wv-form-input::placeholder { color: #8a8a8a; }
-  .wv-form-input:focus { outline: none; }
-  .wv-form-row:focus-within { border-color: #4F7146; box-shadow: 0 0 0 2px rgba(79, 113, 70, 0.2); }
-  .wv-form-btn {
-    flex-shrink: 0;
-    height: 44px;
-    padding: 0 28px;
-    background: #EF7F1A;
-    color: #fff;
-    font-family: var(--font-sans);
-    font-size: 17px;
-    line-height: 28px;
-    border: none;
-    border-radius: 22px;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background 0.2s ease-out;
-  }
-  .wv-form-btn:hover { background: #d9700f; }
-  .wv-form-btn:disabled { opacity: 0.6; cursor: default; }
-  .wv-form-hinweis { font-size: 15px; line-height: 24px; color: #777; margin: 12px 0 0; }
+  .wv-hero-tel strong { color: #4F7146; }
+  .wv-hero-tel:hover strong { text-decoration: underline; }
+  .wv-hero-bild { align-self: end; padding-top: 32px; }
+  .wv-hero-bild img { display: block; width: 100%; height: auto; }
+
+  /* Zum Dankeschoen-Block mit eigenem Newsletter-Formular gehoerten hier .wv-dank*,
+     .wv-form* und .wv-teilnahme. Mit dem Block am 12.12.2026 entfernt. */
 
   /* ── Vorbestellen ── */
   .wv-chips {
@@ -455,15 +316,12 @@ const jsonLd = {
   @media (max-width: 768px) {
     .wv-deko { display: none; }
     .wv-hero-inside { grid-template-columns: minmax(0, 1fr); padding: 0 20px; gap: 0; }
-    .wv-hero-text { padding: 20px 0 48px; }
-    .wv-hero-bild { order: -1; align-self: start; justify-self: center; width: 100%; max-width: 260px; padding-top: 28px; }
+    /* Text vor dem Hirsch. Umgekehrt (order: -1 am Bild, bis 12.12.2026) fuellte das Bild den
+       ersten Bildschirm: gemessen auf dem iPhone begann die Ueberschrift bei 508 von 659
+       sichtbaren Pixeln, der Bestellschluss bei 606, die Knoepfe erst bei 872. */
+    .wv-hero-text { padding: 28px 0 32px; }
+    .wv-hero-bild { align-self: start; justify-self: center; width: 100%; max-width: 260px; padding-top: 0; }
     .wv-datum { font-size: 30px; line-height: 38px; }
-    .wv-zeit { font-size: 24px; line-height: 32px; }
-    .wv-dank-inside { grid-template-columns: minmax(0, 1fr); padding: 0 20px; }
-    .wv-dank-bild { order: -1; }
-    .wv-dank-bild img { max-width: 300px; }
-    .wv-form-row { max-width: 100%; }
-    .wv-form .nl-namen { max-width: 100%; }
     .wv-chips { margin-top: -28px; }
     .wv-chips li { font-size: 18px; padding: 6px 16px; }
     .wv-bestellwege { grid-template-columns: 1fr; }
