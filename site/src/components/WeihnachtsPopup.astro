@@ -8,8 +8,9 @@
   Alle Angaben stehen ausfuehrlich auf /weihnachtsverkauf#vorbestellen, dorthin fuehrt der Knopf.
 
   Wann es erscheint:
-  - nur bis Bestellschluss, danach rendert die Komponente gar nichts (gleicher Stichtag
-    wie WeihnachtsTeaser.astro). Umschaltung beim Build, die Site wird mit jedem Push gebaut.
+  - nur bis zum Ladenschluss am Bestelltag, Freitag 18.12.2026, 18 Uhr, danach rendert die
+    Komponente gar nichts (gleicher Stichtag wie WeihnachtsTeaser.astro). Umschaltung beim
+    Build, die Site wird mit jedem Push gebaut.
   - erst, wenn der Besucher ueber die Cookies entschieden hat. Sonst laegen zwei Dialoge
     uebereinander, und der native Modal-Dialog deckt das Einwilligungsbanner zu.
   - einmal je Browser. Wer schliesst, bekommt es nicht wieder (localStorage, Schluessel mit
@@ -19,7 +20,7 @@
 */
 import Button from './Button.astro';
 
-const bestellschluss = new Date('2026-12-19T00:00:00+01:00');
+const bestellschluss = new Date('2026-12-18T18:00:00+01:00');
 const zeigen = new Date() < bestellschluss;
 
 const produkte = ['Ganze Puten', 'Flugenten', 'Gänse', 'Kaninchen', 'Wildfleisch'];
