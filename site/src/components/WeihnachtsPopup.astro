@@ -81,16 +81,22 @@ const produkte = ['Ganze Puten', 'Flugenten', 'Gänse', 'Kaninchen', 'Wildfleisc
       const SCHLUESSEL = 'aw_weihnachten_2026';
       const lies = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 
+      /* Gemerkt wird beim Zeigen, nicht beim Schliessen: Wer auf den Knopf tippt, blaettert
+         weiter, ohne den Dialog zu schliessen. Am Schliessen haengend bekaeme ausgerechnet
+         dieser Besucher den Hinweis beim naechsten Mal wieder (gemessen 12.12.2026). */
+      const merken = () => { try { localStorage.setItem(SCHLUESSEL, 'zu'); } catch { /* privater Modus: dann eben jedes Mal */ } };
+
       const zeigen = () => {
         if (dlg.open || lies(SCHLUESSEL)) return;
         dlg.showModal();
+        merken();
         document.documentElement.classList.add('wp-offen');
       };
 
       const schliessen = () => dlg.close();
       dlg.addEventListener('close', () => {
         document.documentElement.classList.remove('wp-offen');
-        try { localStorage.setItem(SCHLUESSEL, 'zu'); } catch { /* privater Modus: dann eben jedes Mal */ }
+        merken();
       });
       for (const b of dlg.querySelectorAll('[data-wp-close]')) b.addEventListener('click', schliessen);
       /* Klick auf den Hintergrund: der Dialog selbst ist die ganze Flaeche, die Karte liegt darin. */
