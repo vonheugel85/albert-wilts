@@ -19,6 +19,36 @@ const UMSCHRIFTEN = [
 ];
 
 const HERSTELLER = /Heinemann|Bedford/;
+
+// Zubereitungsschritte, die rohe Ware fertig aussehen lassen. Zweimal innerhalb von zwei
+// Tagen hat das Kunden in den Laden geschickt, die etwas Fertiges erwarteten:
+//   11.12.2026  "Klassisch gefuellt und lange geschmort" bei frischen Rinderrouladen
+//   13.12.2026  "Klassisch mit Zwiebeln geschmort" beim Schweine-Snirtjebraten
+// Beide Saetze waren als Zubereitungsidee gemeint und lasen sich als Eigenschaft der Ware.
+// Die Regel dagegen steht seit dem 11.12. im System-Prompt (lib/auslesen.mjs), das Modell
+// hat sie beim zweiten Mal trotzdem nicht angewandt. Deshalb zusaetzlich maschinell.
+//
+// Nur Hinweis, nicht Fehler: Es gibt Ware, die den Schritt wirklich hinter sich hat, und
+// Saetze, die erkennbar ein Vorschlag sind. Beides faengt der Mensch bei der Freigabe ab.
+// Bewusst nicht in der Liste: gewuerzt, mariniert, gepoekelt, geraeuchert, bratfertig,
+// pfannenfertig. Die beschreiben den Zustand der rohen Ware und sind genau richtig.
+// Kein \b: Das ist in JavaScript ASCII, vor "überbacken" steht damit keine Wortgrenze und
+// das Wort wurde nie gefunden (gemessen). Stattdessen Lookaround auf deutsche Buchstaben.
+// Die Endung ist optional, damit auch "Gefüllte" und "gebratene" greifen.
+const ZUBEREITET = /(?<![a-zäöüß])(geschmort|gebraten|gegart|gekocht|gebacken|überbacken|gefüllt|geschmurgelt|durchgezogen)(?:e[mnrs]?|es)?(?![a-zäöüß])/i;
+
+// Macht den Satz erkennbar zum Vorschlag fuer zu Hause. Dann ist der Schritt kein Versprechen.
+const VORSCHLAG = /\b(geeignet|eignet sich|zum \w+n\b|ideal|perfekt|Tipp|Empfehlung|empfiehlt|schmeckt|wird|kann|einfach \w+n\b|Rezept)\b/i;
+
+// Gegen die beiden Fehlalarme, die der Durchlauf durch die bisherigen Wochen zeigte
+// (gemessen 13.12.2026, sieben Wochenstaende, drei von sechs Treffern waren falsch):
+//
+// 1. Verneinung. Der korrigierte Rouladen-Text sagte "Sie sind nicht gefuellt und nicht
+//    gebraten" und wurde gemeldet, obwohl er genau das Richtige tut.
+// 2. "gefuellt mit <Zutat>" beschreibt die Ware, nicht die Zubereitung. Die KIKOK-Roulade
+//    Italia ist tatsaechlich mit Gemuese und Mozzarella gefuellt.
+const VERNEINT = /\b(nicht|kein|keine[mnrs]?|weder|ohne)\s+(\S+\s+){0,2}$/i;
+const BESCHAFFENHEIT = /^\s*mit\b/i;
 const BEKANNTE_KATEGORIEN = new Set([
   'Geflügel', 'Schwein', 'Rind', 'Wild', 'Schinken', 'Hausmannskost', 'Feinkost',
   'Kartoffeln', 'Obst und Gemüse', 'Jede Woche für Sie',
@@ -138,6 +168,32 @@ export function pruefeWoche(woche, quellen, extra = {}) {
       // Zahlen bis zwoelf im Fliesstext ausschreiben; Mengen mit Einheit und Prozentwerte ausgenommen
       const ziffer = t.match(/(?<![\d,.])([1-9]|1[0-2])(?![\d,.])(?!\s*(kg|g|Stück|Prozent|€|Uhr|cm|l)\b)/);
       if (ziffer) H(`${feld}.${f}`, `Zahl "${ziffer[1]}" im Fließtext, bis zwölf ausschreiben`);
+
+      // Zubereitung, die als Zustand der Ware gelesen werden kann. Satzweise, damit ein
+      // richtiger erster Satz einen falschen zweiten nicht deckt: genau so stand es beim
+      // Snirtjebraten ("bratfertig gewuerzt. Klassisch mit Zwiebeln geschmort.").
+      // Das Mittagsgericht ist ausgenommen, es ist fertig. Steht das Wort schon im Titel,
+      // gehoert der Schritt zur Ware ("Gefuellte Paprika") und wird nicht gemeldet.
+      if (!a._mittag && !ZUBEREITET.test(a.titel ?? '')) {
+        for (const satz of t.split(/(?<=[.!?])\s+/)) {
+          if (VORSCHLAG.test(satz)) continue;
+          // Jedes Vorkommen einzeln pruefen, mit seinem Umfeld: "nicht gefüllt und nicht
+          // gebraten" haengt an dem, was unmittelbar davor steht, nicht am ganzen Satz.
+          // Gemeldet wird danach einmal je Satz, sonst steht derselbe Satz mehrfach in der
+          // Vorschau ("Klassisch gefüllt und lange geschmort" traf zweimal).
+          const woerter = [];
+          for (const treffer of satz.matchAll(new RegExp(ZUBEREITET, 'gi'))) {
+            const davor = satz.slice(0, treffer.index);
+            const danach = satz.slice(treffer.index + treffer[0].length);
+            if (VERNEINT.test(davor) || BESCHAFFENHEIT.test(danach)) continue;
+            woerter.push(treffer[1].toLowerCase());
+          }
+          if (!woerter.length) continue;
+          const einzeln = [...new Set(woerter)];
+          const liste = einzeln.map((w) => `"${w}"`).join(' und ');
+          H(`${feld}.${f}`, `${liste} ${einzeln.length > 1 ? 'lesen' : 'liest'} sich als Zustand der Ware: "${satz.trim()}". Ist sie das wirklich schon? Sonst weglassen oder erkennbar als Vorschlag schreiben ("Gut geeignet zum Schmoren").`);
+        }
+      }
     }
     if ((a.beschreibung ?? '').length > 90) H(`${feld}.beschreibung`, `Kachelsatz mit ${a.beschreibung.length} Zeichen, lang für die Kachel`);
   }
