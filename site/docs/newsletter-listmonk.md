@@ -1,6 +1,6 @@
 # Newsletter: eigene Listmonk-Instanz
 
-Stand: 2026-12-13 (API-Benutzer heisst admin-api). Entscheidungen und Begruendungen, keine Zustandsliste.
+Stand: 2026-12-13 (Versand KW 51, Brevo-Kontingent erschoepft). Entscheidungen und Begruendungen, keine Zustandsliste.
 
 ## Warum eine eigene Instanz
 
@@ -255,8 +255,19 @@ zurueckgestellten Mails gingen an t-online.de ("450 Please retry at a later
 time"), t-online drosselt, Brevo stellt erneut zu. Erste Kampagne mit "[Test]"
 im Betreff der Testmail.
 
-Sechste Kampagne "Wochenangebote KW 51" (Listmonk-ID 7): geplant fuer Sonntag,
-13.12.2026, 18.00 Uhr an 928 bestaetigte Abonnenten. Die Woche kam ueber die
+Sechste Kampagne "Wochenangebote KW 51" (Listmonk-ID 7): versendet Sonntag,
+13.12.2026, 18.00 Uhr an 928 bestaetigte Abonnenten (Listmonk fertig nach
+19 Sekunden, 928 von 928). Brevo hat davon nur 885 angenommen: Um 18.00.20 Uhr
+meldet das Ereignisprotokoll einmal `error` mit "insufficient credits", das
+Monatsvolumen von 5.000 ist aufgebraucht, 43 Mails fehlen. Brevo protokolliert
+diesen Fehler nur einmal je 24 Stunden, die Zahl 43 ist die Differenz, nicht
+gezaehlt. Stand 18.18 Uhr: 869 zugestellt (855 bis 18.02 Uhr), 8 Soft Bounces,
+kein Hard Bounce, 5 blockiert (Sperrliste), 30 zurueckgestellt, davon 23 an
+t-online.de und 4 an gmail.com (Gmail meldet "unusual rate of mail"). Nicht
+erneut versendet: Listmonk wuerde alle 928 noch einmal anschreiben. Ob Brevo
+die 43 wie in KW 46 nach der Erneuerung am 15.12. nachschiebt, ist offen.
+Bis dahin trifft dasselbe Kontingent auch Kontaktformular und
+Anmeldebestaetigungen, siehe "Brevo-Konto und Tarif". Die Woche kam ueber die
 Backend-Freigabe, allerdings erst am Sonntagmittag: Das Blatt lag seit dem
 07.12. als Entwurf im Portal, die Freigabe blieb liegen, und so stand
 /aktuelle-angebote von Samstagabend bis Sonntag 12.05 Uhr ohne Angebote da.
