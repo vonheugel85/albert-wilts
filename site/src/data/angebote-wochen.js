@@ -6,73 +6,73 @@
 export const wochen = [
   {
     zeitraum: {
-      von: "2026-12-08",
-      bis: "2026-12-12",
-      label: "Gültig vom 8. bis 12. Dezember 2026"
+      von: "2026-12-15",
+      bis: "2026-12-19",
+      label: "Gültig vom 15. bis 19. Dezember 2026"
     },
     mittagsgericht: {
       id: "mittagsgericht",
       badge: "Mittagsgericht am Freitag",
-      titel: "Gebratene Party-Schnitzel",
-      beschreibung: "Frisch gebraten im Ladenverkauf, ideal für die Mittagspause.",
-      preis: "1,90 €",
-      einheit: "pro Stück",
+      titel: "Rindergulaschsuppe",
+      beschreibung: "Herzhafte Suppe mit Rindfleisch, am Freitag im Ladenverkauf.",
+      preis: "5,50 €",
+      einheit: "pro Portion",
       orte: [
         "laden"
       ],
-      detail: "Gebratene Party-Schnitzel direkt zum Mitnehmen. Am Freitag frisch im Ladenverkauf, solange der Vorrat reicht.",
+      detail: "Rindergulaschsuppe als Portion zum Mitnehmen. Am Freitag im Ladenverkauf, solange der Vorrat reicht.",
       hinweis: "Tipp für die Mittagspause: am besten vorbestellen unter 04934 91060."
     },
     angebote: [
       {
-        id: "kaninchenkeulen",
-        kategorie: "Wild",
-        titel: "Kaninchenkeulen",
-        beschreibung: "Tiefgefrorene Hinterläufe vom Kaninchen.",
-        preis: "14,90 €",
-        einheit: "pro kg",
-        orte: [
-          "laden",
-          "markt"
-        ],
-        detail: "Kaninchenkeulen aus den Hinterläufen, tiefgefroren. Gut geeignet zum Schmoren für ein Festtagsessen."
-      },
-      {
-        id: "putenoberkeule",
+        id: "haehnchen-gyros",
         kategorie: "Geflügel",
-        titel: "Frische Putenoberkeule",
-        beschreibung: "Frische Oberkeule von der Pute.",
-        preis: "7,50 €",
+        titel: "Frisches Hähnchen-Gyros",
+        beschreibung: "Saftiges Hähnchenkeulenfleisch, fertig gewürzt.",
+        preis: "10,90 €",
         einheit: "pro kg",
         orte: [
           "laden",
           "markt"
         ],
-        detail: "Frische Putenoberkeule, im Ladenverkauf und auf den Wochenmärkten erhältlich. Gut geeignet als Braten aus dem Ofen."
+        detail: "Saftiges Hähnchenkeulenfleisch, fertig gewürzt für die Pfanne. Im Ladenverkauf und auf den Wochenmärkten erhältlich."
       },
       {
-        id: "rinderrouladen",
+        id: "kikok-haehnchenbrustfilet",
+        kategorie: "Geflügel",
+        titel: "Frisches KIKOK-Hähnchenbrustfilet",
+        beschreibung: "Zartes Maishähnchenfilet mit Haut.",
+        preis: "13,90 €",
+        einheit: "pro kg",
+        orte: [
+          "laden",
+          "markt"
+        ],
+        detail: "Zartes Brustfilet vom Maishähnchen, mit Haut. Im Ladenverkauf und auf den Wochenmärkten erhältlich."
+      },
+      {
+        id: "rinderbraten",
         kategorie: "Rind",
-        titel: "Frische Rinderrouladen",
-        beschreibung: "Roh und ungefüllt, aus der Rinderoberschale geschnitten.",
-        preis: "17,90 €",
+        titel: "Frischer Rinderbraten",
+        beschreibung: "Zarter Braten aus der Rinderunterschale.",
+        preis: "15,90 €",
         einheit: "pro kg",
         orte: [
           "laden"
         ],
-        detail: "Frische Rinderrouladen, roh aus der Oberschale vom Rind geschnitten. Sie sind nicht gefüllt und nicht gebraten, das Füllen und Schmoren übernehmen Sie zu Hause."
+        detail: "Zarter Rinderbraten, geschnitten aus der Unterschale vom Rind. Gut geeignet zum Schmoren im Ofen oder Bräter."
       },
       {
-        id: "schweine-backschinken",
+        id: "schweine-snirtjebraten",
         kategorie: "Schwein",
-        titel: "Frischer Schweine-Backschinken",
-        beschreibung: "Saftige Schweineunterschale, fertig gepökelt.",
-        preis: "7,95 €",
+        titel: "Frischer Schweine-Snirtjebraten",
+        beschreibung: "Schweinefleisch für Snirtjebraten, bratfertig gewürzt.",
+        preis: "8,95 €",
         einheit: "pro kg",
         orte: [
           "laden"
         ],
-        detail: "Saftige Schweineunterschale, fertig gepökelt. Bereit für den Ofen."
+        detail: "Schweinefleisch für den ostfriesischen Snirtjebraten, bratfertig gewürzt. Klassisch mit Zwiebeln geschmort."
       },
       {
         id: "wildfleisch",
@@ -145,8 +145,8 @@ export const wochen = [
           "laden",
           "markt"
         ],
-        dauerhaft: true,
-        detail: "Frische Hähnchenkeulen, jede Woche im Angebot. Ideal zum Braten im Ofen oder in der Pfanne."
+        detail: "Frische Hähnchenkeulen, jede Woche im Angebot. Ideal zum Braten im Ofen oder in der Pfanne.",
+        dauerhaft: true
       }
     ]
   }
