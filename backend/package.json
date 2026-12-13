@@ -11,7 +11,8 @@
     "auslesen": "node angebote-auslesen.mjs",
     "test:pruefen": "node test/pruefen-referenz.mjs",
     "test:bewertungen": "node test/bewertungen.mjs",
-    "test:waechter": "node test/waechter.mjs"
+    "test:waechter": "node test/waechter.mjs",
+    "test:weihnachten": "node test/weihnachten.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

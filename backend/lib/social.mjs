@@ -18,6 +18,7 @@ import { createHash } from 'node:crypto';
 import { crc32 } from 'node:zlib';
 import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
+import { vorbestellungLaeuft, VORBESTELLUNG } from './weihnachten.mjs';
 
 const ORDNER = new URL('../oeffentlich/social/', import.meta.url);
 const datei = (n) => readFileSync(new URL(n, ORDNER));
@@ -39,6 +40,10 @@ function bilder() {
     wortmarke: datenUri('wortmarke-weiss.svg', 'image/svg+xml'),
     fotoTitel: datenUri('foto-titel.jpg', 'image/jpeg'),
     fotoStory: datenUri('foto-story.jpg', 'image/jpeg'),
+    // Dieselbe Illustration wie auf /weihnachtsverkauf, dort als webp. Hier als PNG mit
+    // Transparenz in Anzeigegroesse (390x500): resvg liest kein webp, und ein groesseres
+    // Bild braechte nichts, weil die Grafik mit 1080 px Breite ausgegeben wird.
+    hirsch: datenUri('hirsch.png', 'image/png'),
   };
   return _bilder;
 }
@@ -189,18 +194,71 @@ function angebotsSeite(tag, abschnitte, weiter) {
     fussWischen(weiter));
 }
 
-function schlussSeite(tag, kartoffeln) {
+// `weiter` steht nur, wenn noch eine Seite folgt (zurzeit die Weihnachtsseite). Ohne den
+// Hinweis endet das Karussell hier fuer den Leser, und die letzte Seite sieht niemand.
+function schlussSeite(tag, kartoffeln, weiter = false) {
   return seite('#fff',
     kopf(tag),
     h({ height: INHALT_H, flexShrink: 0, justifyContent: 'center', padding: `0 ${RAND}px`, overflow: 'hidden' },
       kartoffeln.length ? h({ marginBottom: 70 }, ueberschrift('Kartoffel-Angebote'), ...kartoffeln.map((a, i) => zeile(a, i === kartoffeln.length - 1))) : null,
       ...kontakt()),
     fuss('#fff',
-      h({ flexDirection: 'row', alignItems: 'baseline' },
-        t({ fontFamily: SANS, fontSize: 34, color: F.text, marginRight: 12 }, 'Alle Angebote auch auf'),
-        t({ fontFamily: SERIF, fontWeight: 700, fontSize: 52, color: F.schrift }, 'albert-wilts.de')),
-      t({ fontFamily: SANS, fontSize: 32, lineHeight: 1.4, color: F.text, marginTop: 8 }, 'Newsletter anmelden und die Angebote jede Woche'),
-      t({ fontFamily: SANS, fontSize: 32, lineHeight: 1.4, color: F.text }, 'direkt per E-Mail erhalten')));
+      h({ width: 1080 - 2 * RAND, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+        h({ flexShrink: 1 },
+          h({ flexDirection: 'row', alignItems: 'baseline' },
+            t({ fontFamily: SANS, fontSize: 34, color: F.text, marginRight: 12 }, 'Alle Angebote auch auf'),
+            t({ fontFamily: SERIF, fontWeight: 700, fontSize: 52, color: F.schrift }, 'albert-wilts.de')),
+          t({ fontFamily: SANS, fontSize: 32, lineHeight: 1.4, color: F.text, marginTop: 8 }, 'Newsletter anmelden und die Angebote jede Woche'),
+          t({ fontFamily: SANS, fontSize: 32, lineHeight: 1.4, color: F.text }, 'direkt per E-Mail erhalten')),
+        weiter
+          ? h({ flexShrink: 0, alignItems: 'flex-end', marginLeft: 20 },
+              t({ fontFamily: SANS, fontSize: 30, color: F.text }, 'Weihnachten'),
+              t({ fontFamily: SERIF, fontWeight: 700, fontSize: 92, lineHeight: 1, color: F.orange }, '›'))
+          : null)));
+}
+
+// Letzte Seite, solange die Vorbestellung laeuft (siehe weihnachten.mjs). Sie kommt hinter
+// die Schlussseite, weil Manuel die Werbung am Ende des Karussells wollte (13.12.2026) und
+// die Schlussseite mit Kartoffeln und Kontakt schon voll ist.
+//
+// Grund ist das Flyer-Creme #F7F4E5 der Weihnachtsseite (dort als `.wv-hero`), nicht Weiss
+// und nicht Gruen. Zwei Gruende: Der Hirsch steht damit frei, so wie auf der Website, und
+// die Seite setzt sich trotzdem von den weissen Angebotsseiten ab. Auf gruenem Grund ginge
+// die Strichzeichnung unter, ein weisser Kasten um sie herum sah nach Aufkleber aus
+// (Manuel, 13.12.2026).
+//
+// Der Hirsch steht rechts in seiner eigenen Groesse und wird nicht skaliert. Termine stehen
+// als Paare (was / wann), damit niemand den Bestellschluss mit dem Abholtag verwechselt:
+// genau das war im Laden schon passiert.
+const CREME = '#F7F4E5';
+const CREME_LINIE = '#E8E2CB';
+
+function weihnachtsSeite(tag) {
+  const v = VORBESTELLUNG;
+  const termin = (x) => h({ marginBottom: 30 },
+    t({ fontFamily: SANS, fontSize: 30, color: '#6B6B5E' }, x.was),
+    t({ fontFamily: SERIF, fontWeight: 700, fontSize: 44, lineHeight: 1.2, color: F.schrift }, x.wann),
+    t({ fontFamily: SERIF, fontWeight: 700, fontSize: 44, lineHeight: 1.2, color: F.preis }, x.zusatz));
+  return seite(CREME,
+    kopf(tag),
+    h({ height: INHALT_H, flexShrink: 0, justifyContent: 'center', padding: `0 ${RAND}px`, overflow: 'hidden' },
+      // Ueberschrift ueber die volle Breite, nicht neben dem Bild: bei 62 px lief
+      // "Weihnachtsvorbestellung" sonst unter den Hirsch.
+      h({ borderBottom: `3px solid ${F.orange}`, paddingBottom: 16, marginBottom: 36, flexShrink: 0 },
+        t({ fontFamily: SERIF, fontWeight: 700, fontSize: 62, lineHeight: 1.05, color: F.schrift }, v.ueberschrift)),
+      // flex-start, sonst zieht satori die Bildspalte auf die volle Zeilenhoehe. Die 510 der
+      // Textspalte sind gemessen: bei 470 brach "Mittwoch, 23. Dezember" um.
+      h({ flexDirection: 'row', alignItems: 'flex-start' },
+        h({ width: 510, flexShrink: 0, marginRight: 28 },
+          t({ fontFamily: SANS, fontSize: 33, lineHeight: 1.45, color: F.text, marginBottom: 40 }, v.waren),
+          termin(v.schluss),
+          termin(v.abholung)),
+        img(bilder().hirsch, 390, 500, { flexShrink: 0 }))),
+    fuss(CREME,
+      t({ fontFamily: SANS, fontSize: 32, color: '#6B6B5E' }, v.wege),
+      h({ flexDirection: 'row', alignItems: 'baseline', marginTop: 6 },
+        t({ fontFamily: SERIF, fontWeight: 700, fontSize: 56, color: F.schrift, marginRight: 20 }, v.telefon),
+        t({ fontFamily: SANS, fontSize: 32, color: '#6B6B5E' }, 'oder albert-wilts.de'))));
 }
 
 // Facebook zeigt die Story im Feed nur mittig beschnitten: gemessen an einer Vorschau vom
@@ -284,13 +342,14 @@ function weiterText(seite, istLetzte, kartoffeln) {
 export const TITEL = 'Frische Angebote im Ladenverkauf';
 
 /** Plant Inhalt und Seiten ohne zu rendern (fuer Tests und die Vorschau im Backend). */
-export function planeGrafiken(woche, { titel = TITEL } = {}) {
+export function planeGrafiken(woche, { titel = TITEL, jetzt = new Date() } = {}) {
   const laden = woche.angebote.filter((a) => a.orte?.includes('laden'));
   const kartoffeln = laden.filter(istKartoffel);
   const mitPreis = laden.filter((a) => hatPreis(a) && !istKartoffel(a));
   const vorraetig = laden.filter((a) => !hatPreis(a) && !istKartoffel(a));
   const seiten = verteile(mitPreis, vorraetig);
-  return { titel, kartoffeln, mitPreis, vorraetig, seiten, anzahl: seiten.length + 2 };
+  const weihnachten = vorbestellungLaeuft(jetzt);
+  return { titel, kartoffeln, mitPreis, vorraetig, seiten, weihnachten, anzahl: seiten.length + 2 + (weihnachten ? 1 : 0) };
 }
 
 async function png(element, width, height) {
@@ -310,7 +369,8 @@ export async function erzeugeGrafiken(woche, optionen = {}) {
     const naechste = plan.seiten[i + 1];
     elemente.push(angebotsSeite(tag, s.abschnitte, weiterText(naechste ?? s, !naechste, plan.kartoffeln)));
   });
-  elemente.push(schlussSeite(tag, plan.kartoffeln));
+  elemente.push(schlussSeite(tag, plan.kartoffeln, plan.weihnachten));
+  if (plan.weihnachten) elemente.push(weihnachtsSeite(tag));
   const karussell = [];
   for (const e of elemente) karussell.push(await png(e, 1080, 1350));
 
@@ -322,16 +382,21 @@ export async function erzeugeGrafiken(woche, optionen = {}) {
 
 // ── Zwischenspeicher und ZIP fuer das Backend ──
 // Gerendert wird bei Bedarf und je Wochenstand einmal (Schluessel: Hash der Wochendaten).
+// Die Weihnachtsseite haengt nicht an den Wochendaten, sondern am Stichtag, deshalb geht sie
+// mit in den Schluessel: sonst liefe nach dem Bestellschluss die gespeicherte Fassung mit der
+// Werbung weiter, ohne dass sich an der Woche etwas geaendert haette.
 const cache = new Map();
+export const stand = (woche, jetzt = new Date()) =>
+  createHash('sha256').update(JSON.stringify(woche)).update(vorbestellungLaeuft(jetzt) ? '+wv' : '').digest('hex').slice(0, 16);
+
 export async function grafikenZu(woche) {
-  const schluessel = createHash('sha256').update(JSON.stringify(woche)).digest('hex').slice(0, 16);
+  const schluessel = stand(woche);
   if (!cache.has(schluessel)) {
     cache.set(schluessel, erzeugeGrafiken(woche).catch((e) => { cache.delete(schluessel); throw e; }));
     while (cache.size > 6) cache.delete(cache.keys().next().value);
   }
   return { schluessel, ...(await cache.get(schluessel)) };
 }
-export const stand = (woche) => createHash('sha256').update(JSON.stringify(woche)).digest('hex').slice(0, 16);
 
 // DOS-Zeitstempel fuer ZIP. ZIP kennt keine Zeitzone, Entpacker lesen die Zeit als Ortszeit,
 // deshalb Berliner Zeit (der Server laeuft in UTC). Ohne Stempel zeigen Finder und Co. 1980.
