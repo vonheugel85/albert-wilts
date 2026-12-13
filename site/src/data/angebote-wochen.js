@@ -72,7 +72,7 @@ export const wochen = [
         orte: [
           "laden"
         ],
-        detail: "Schweinefleisch für den ostfriesischen Snirtjebraten, bratfertig gewürzt. Klassisch mit Zwiebeln geschmort."
+        detail: "Schweinefleisch für den ostfriesischen Snirtjebraten, bratfertig gewürzt."
       },
       {
         id: "wildfleisch",
