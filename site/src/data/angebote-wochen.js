@@ -114,13 +114,13 @@ export const wochen = [
         id: "klei-kartoffeln-glorietta",
         kategorie: "Kartoffeln",
         titel: "Klei-Kartoffeln Glorietta",
-        beschreibung: "Hiesige Klei-Kartoffeln, festkochend.",
+        beschreibung: "Festkochend.",
         preis: "7,95 €",
         einheit: "je 5 kg",
         orte: [
           "laden"
         ],
-        detail: "Hiesige Klei-Kartoffeln der Sorte Glorietta, festkochend, im praktischen Gebinde."
+        detail: "Klei-Kartoffeln der Sorte Glorietta, festkochend, im praktischen Gebinde."
       },
       {
         id: "gefluegelsalat",
