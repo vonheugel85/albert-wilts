@@ -114,13 +114,13 @@ export const wochen = [
         id: "klei-kartoffeln-glorietta",
         kategorie: "Kartoffeln",
         titel: "Klei-Kartoffeln Glorietta",
-        beschreibung: "Festkochend.",
+        beschreibung: "Hiesige Klei-Kartoffeln, festkochend.",
         preis: "7,95 €",
         einheit: "je 5 kg",
         orte: [
           "laden"
         ],
-        detail: "Klei-Kartoffeln der Sorte Glorietta, festkochend, im praktischen Gebinde."
+        detail: "Hiesige Klei-Kartoffeln der Sorte Glorietta, festkochend, im praktischen Gebinde."
       },
       {
         id: "gefluegelsalat",
@@ -145,8 +145,8 @@ export const wochen = [
           "laden",
           "markt"
         ],
-        detail: "Frische Hähnchenkeulen, jede Woche im Angebot. Ideal zum Braten im Ofen oder in der Pfanne.",
-        dauerhaft: true
+        dauerhaft: true,
+        detail: "Frische Hähnchenkeulen, jede Woche im Angebot. Ideal zum Braten im Ofen oder in der Pfanne."
       }
     ]
   }
