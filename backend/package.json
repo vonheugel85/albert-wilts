@@ -13,7 +13,8 @@
     "test:bewertungen": "node test/bewertungen.mjs",
     "test:waechter": "node test/waechter.mjs",
     "test:weihnachten": "node test/weihnachten.mjs",
-    "test:zubereitung": "node test/zubereitung.mjs"
+    "test:zubereitung": "node test/zubereitung.mjs",
+    "test:behauptung": "node test/behauptung.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

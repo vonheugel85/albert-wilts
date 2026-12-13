@@ -1,9 +1,22 @@
 // Liest Laden- und Wochenmarktblatt einer Woche mit Claude aus und liefert die Woche
 // in der Form von angebote.js plus Pruefbericht.
 //
-// Das Modell bekommt die Vorwoche als Vorlage fuer Ton, Kategorien und ids. Wiederkehrende
-// Produkte (Kartoffeln, Hähnchenkeulen, Geflügelsalat) behalten so ihre Texte, statt jede
-// Woche neu formuliert zu werden.
+// Das Modell bekommt die Vorwoche als Vorlage fuer Ton, Satzbau und Laenge, und als Quelle
+// fuer id und kategorie, damit Verweise und Sortierung stabil bleiben. Die Texte uebernimmt
+// es nicht.
+//
+// Das war bis zum 13.12.2026 anders: Der System-Prompt wies an, beschreibung und detail eines
+// wiederkehrenden Produkts "unveraendert" zu uebernehmen, "solange das Blatt nichts anderes
+// sagt". Diese Einschraenkung hat nicht getragen. Beim Blatt der Woche 15. bis 19.12. stand
+// neu "Herkunft: Deutschland" bei den Klei-Kartoffeln, das Modell hat das bemerkt und in
+// unsicher geschrieben, den Text der Vorwoche ("Hiesige Klei-Kartoffeln, festkochend") aber
+// trotzdem uebernommen. "Hiesig" ging so auf die Seite und in die Social-Media-Grafik,
+// obwohl kein Blatt es je gesagt hatte. Eine Eigenschaft, die einmal im Text steht, wandert
+// auf diesem Weg Woche fuer Woche weiter, ohne dass sie noch jemand gegen ein Blatt prueft.
+//
+// Seitdem gilt: jedes Angebot aus dem Blatt dieser Woche, jede Eigenschaft im Text muss dort
+// stehen. Vorwochentexte sind Vorlage, nicht Vorrat (Manuel, 13.12.2026). Das Netz darunter
+// ist BEHAUPTUNG in pruefen.mjs.
 //
 // Zubereitung gehoert nicht in die Zustandsbeschreibung: Am 11.12.2026 standen die frischen
 // Rinderrouladen mit "Klassisch gefuellt und lange geschmort" auf der Seite. Kunden kamen in den
@@ -30,7 +43,13 @@ Was ein Angebot ist: eine Zeile mit Produkt, Menge und Preis, meist gefolgt von 
 
 Preise und Mengen übernimmst du exakt vom Blatt, nie gerundet oder geschätzt. Aus "1 kg 10,90 €" wird preis "10,90 €" und einheit "pro kg", aus "Stück 1,50 €" wird "pro Stück", aus "5 Stück 5,00 €" wird "je 5 Stück", aus "100g 1,49 €" wird "pro 100 g", aus "4 kg 4,99 €" wird "je 4 kg", aus "Portion" wird "pro Portion".
 
-Texte schreibst du für Kundinnen und Kunden auf der Website, sachlich und appetitlich, ohne Werbesprech. Titel ist der Produktname vom Blatt. beschreibung ist ein kurzer Satz für die Kachel, detail sind zwei kurze Sätze für den Detaildialog. Steht ein Produkt mit gleichem Namen schon in der Vorwoche, übernimmst du dessen id, kategorie, beschreibung und detail unverändert, solange das Blatt nichts anderes sagt.
+Texte schreibst du für Kundinnen und Kunden auf der Website, sachlich und appetitlich, ohne Werbesprech. Titel ist der Produktname vom Blatt. beschreibung ist ein kurzer Satz für die Kachel, detail sind zwei kurze Sätze für den Detaildialog.
+
+Jedes Angebot schreibst du aus dem Blatt dieser Woche, auch wenn dasselbe Produkt schon in der Vorwoche stand. Die Vorwoche ist kein Vorrat an Texten, sondern eine Vorlage für Ton, Satzbau und Länge. Aus ihr übernimmst du nur id und kategorie, damit Verweise und Sortierung stabil bleiben.
+
+beschreibung und detail übernimmst du nie wörtlich aus der Vorwoche. Jede Eigenschaft, die darin steht, muss auf dem Blatt dieser Woche stehen: Herkunft, Sorte, Haltung, Qualität, Zustand, Zubereitung. Steht sie dort nicht, lässt du sie weg, auch wenn sie in der Vorwoche stand und plausibel wirkt. Du ergänzt nichts aus eigenem Wissen über das Produkt. Weicht das Blatt von der Vorwoche ab, folgst du dem Blatt und schreibst die Abweichung in unsicher.
+
+Ein Beispiel für den Fehler, der nicht passieren darf: Das Blatt nennt "Klei-Kartoffeln Glorietta, Herkunft: Deutschland". In der Vorwoche stand "Hiesige Klei-Kartoffeln, festkochend". Richtig ist dann "Festkochend", nicht "Hiesige", denn hiesig steht nicht auf dem Blatt und Deutschland ist nicht hiesig.
 
 Schreibregeln, ohne Ausnahme:
 - Echte Umlaute und ß.

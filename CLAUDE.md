@@ -53,6 +53,26 @@ Verboten ist nur der Eindruck, Albert Wilts habe etwas selbst gemacht,
 was von einem Zulieferer kommt. Im Zweifel den Hersteller nennen oder
 die Zuordnung weglassen, nicht raten.
 
+## Jedes Angebot für sich
+Der Kunde legt hohen Wert darauf, dass übernommen wird, was auf dem
+Angebotsblatt steht, und sonst nichts. Also: nicht interpretieren, nicht
+aus eigenem Wissen ergänzen, nicht aus der Vorwoche abschreiben.
+
+Jede Eigenschaft in einem Angebotstext muss auf dem Blatt dieser Woche
+stehen. Das gilt für Herkunft, Sorte, Haltung, Qualität, Zustand und
+Zubereitung. Steht sie dort nicht, bleibt sie weg, auch wenn sie
+plausibel ist und in der Vorwoche stand.
+
+Die Vorwoche ist Vorlage, nicht Vorrat: Ton, Satzbau, Länge, Kategorien
+und ids darf sie vorgeben, Texte nicht. Weicht das Blatt von ihr ab,
+gilt das Blatt, und die Abweichung gehört in die Unsicherheiten.
+
+Anlass war der 13.12.2026: "Hiesige Klei-Kartoffeln" stand auf der Seite
+und in der bereits geposteten Grafik, das Blatt sagte nur "Herkunft:
+Deutschland". Das Wort stammte aus einer Vorwoche und war nie geprüft
+worden. Die Regel steht im System-Prompt (backend/lib/auslesen.mjs), die
+maschinelle Gegenprobe ist BEHAUPTUNG in backend/lib/pruefen.mjs.
+
 ## Vor jedem Commit
 npm run build führt den Preflight automatisch mit aus. Schlägt er an,
 wird behoben, nicht umgangen.

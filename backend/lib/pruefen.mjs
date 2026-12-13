@@ -49,6 +49,24 @@ const VORSCHLAG = /\b(geeignet|eignet sich|zum \w+n\b|ideal|perfekt|Tipp|Empfehl
 //    Italia ist tatsaechlich mit Gemuese und Mozzarella gefuellt.
 const VERNEINT = /\b(nicht|kein|keine[mnrs]?|weder|ohne)\s+(\S+\s+){0,2}$/i;
 const BESCHAFFENHEIT = /^\s*mit\b/i;
+
+// Aussagen ueber Herkunft, Haltung und Qualitaet, die nachpruefbar sind und die ein Kunde
+// als Zusage liest. Sie duerfen nur im Text stehen, wenn das Blatt sie hergibt.
+//
+// Am 13.12.2026 stand "Hiesige Klei-Kartoffeln, festkochend" auf der Seite und in der
+// Social-Media-Grafik. Das Blatt sagte "Herkunft: Deutschland". "Hiesig" stammte aus einer
+// Vorwoche und wurde mitgeschleppt, weil der System-Prompt das Uebernehmen anwies. Niemand
+// hat je geprueft, ob es stimmt, und beim Posten war es zu spaet (Manuel, 13.12.2026).
+//
+// Geprueft wird gegen die Quellzeile des Angebots, nicht gegen das ganze Blatt: steht
+// "Deutschland" irgendwo bei einem anderen Produkt, deckt das hier nichts.
+//
+// Bewusst nicht in der Liste: ostfriesisch und norddeutsch. Die qualifizieren hier
+// Gerichtsnamen, nicht die Ware. "Schweinefleisch für den ostfriesischen Snirtjebraten"
+// sagt nichts darueber, wo das Schwein stand, und der Snirtjebraten ist ostfriesisch,
+// egal woher das Fleisch kommt. Gemessen an der Woche 15. bis 19.12.2026 war das der
+// einzige Treffer der Liste und ein Fehlalarm (Manuel, 13.12.2026).
+const BEHAUPTUNG = /(?<![a-zäöüß])(hiesig|regional|heimisch|einheimisch|deutsch|niedersächsisch|hofeigen|bäuerlich|handverlesen|nachhaltig|artgerecht|biologisch|bio|freiland|weide|wild gewachsen|tagesfrisch|erntefrisch)(?:e[mnrs]?|es|er)?(?![a-zäöüß])/gi;
 const BEKANNTE_KATEGORIEN = new Set([
   'Geflügel', 'Schwein', 'Rind', 'Wild', 'Schinken', 'Hausmannskost', 'Feinkost',
   'Kartoffeln', 'Obst und Gemüse', 'Jede Woche für Sie',
@@ -192,6 +210,25 @@ export function pruefeWoche(woche, quellen, extra = {}) {
           const einzeln = [...new Set(woerter)];
           const liste = einzeln.map((w) => `"${w}"`).join(' und ');
           H(`${feld}.${f}`, `${liste} ${einzeln.length > 1 ? 'lesen' : 'liest'} sich als Zustand der Ware: "${satz.trim()}". Ist sie das wirklich schon? Sonst weglassen oder erkennbar als Vorschlag schreiben ("Gut geeignet zum Schmoren").`);
+        }
+      }
+
+      // Herkunft, Haltung, Qualitaet: muss das Blatt hergeben. Nur pruefbar, wenn die
+      // Quellzeile vorliegt, also beim Auslesen und beim Bearbeiten im Portal.
+      if (quelle !== undefined) {
+        const gedeckt = `${quelle} ${a.titel ?? ''}`.toLowerCase();
+        const offen = [];
+        for (const treffer of t.matchAll(BEHAUPTUNG)) {
+          // Deckung am Wortstamm (treffer[1]), damit "regional" auf dem Blatt auch
+          // "regionale" im Text deckt. Gemeldet wird das ganze Wort (treffer[0]), sonst
+          // steht in der Vorschau "Hiesig", wo im Text "Hiesige" steht.
+          // Der Titel kommt selbst vom Blatt und traegt deshalb mit: so bleibt
+          // "ostfriesischer Snirtjebraten" erlaubt, "hiesige Kartoffeln" nicht.
+          if (!gedeckt.includes(treffer[1].toLowerCase())) offen.push(treffer[0]);
+        }
+        if (offen.length) {
+          const liste = [...new Set(offen)].map((w) => `"${w}"`).join(' und ');
+          H(`${feld}.${f}`, `${liste} steht nicht auf dem Blatt: "${quelle}". Herkunft, Haltung und Qualität nur schreiben, wenn das Blatt sie hergibt, sonst weglassen.`);
         }
       }
     }
