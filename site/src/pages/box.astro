@@ -67,7 +67,7 @@ const jsonLd = [
 
 <BaseLayout
   title="Wilts Box 24/7 | Rund um die Uhr einkaufen in Upgant-Schott | Albert Wilts"
-  description="24 Stunden einkaufen in Ostfriesland: Die Wilts Box 24/7 an der B72 in Upgant-Schott. Frische Eier, Hausgemachtes, Snacks und Getränke, kontaktlos mit Karte oder Handy. Immer geöffnet, auch sonntags."
+  description="24 Stunden einkaufen in Ostfriesland: Die Wilts Box 24/7 an der B72 in Upgant-Schott. Frische Eier, Feinkost, Snacks und Getränke, kontaktlos mit Karte oder Handy. Immer geöffnet, auch sonntags."
   jsonLd={jsonLd}
 >
 
@@ -92,7 +92,7 @@ const jsonLd = [
     <div class="sub-hero-inside">
       <div class="sub-hero-box-text">
         <h1>Wilts Box 24/7</h1>
-        <p class="sub-hero-sub">Rund um die Uhr einkaufen in Upgant-Schott. Frisches und Hausgemachtes von Albert Wilts, kontaktlos mit Karte oder Handy, an 365 Tagen im Jahr.</p>
+        <p class="sub-hero-sub">Rund um die Uhr einkaufen in Upgant-Schott. Frische Ware aus unserem Lager, kontaktlos mit Karte oder Handy, an 365 Tagen im Jahr.</p>
         <div class="sub-hero-actions">
           <Button href="#so-gehts" label="So funktioniert es" />
           <span class="sub-hero-phone">oder anrufen: <a href="tel:+49493491060" class="sub-phone">04934 91060</a></span>
@@ -132,7 +132,7 @@ const jsonLd = [
       <div class="sub-galerie-grid">
         <a data-lightbox="box" href="/bilder/unternehmen/wilts-box-terminal-eingang.webp"><img src="/bilder/unternehmen/wilts-box-terminal-eingang.webp" alt="Kassenterminal der Wilts Box: Artikel scannen, mit Karte zahlen und die Box bewerten" width="1600" height="1067" loading="lazy" /></a>
         <a data-lightbox="box" href="/bilder/unternehmen/wilts-box-regal-feinkost.webp"><img src="/bilder/unternehmen/wilts-box-regal-feinkost.webp" alt="Regal in der Wilts Box mit Eierlikör, Pesto und Nudeln" width="1600" height="1067" loading="lazy" /></a>
-        <a data-lightbox="box" href="/bilder/unternehmen/wilts-box-regal-hausgemachtes.webp"><img src="/bilder/unternehmen/wilts-box-regal-hausgemachtes.webp" alt="Gläser mit Hausgemachtem in der Wilts Box: Sauce Bolognese und Butterbrotsgurken" width="1600" height="1067" loading="lazy" /></a>
+        <a data-lightbox="box" href="/bilder/unternehmen/wilts-box-regal-hausgemachtes.webp"><img src="/bilder/unternehmen/wilts-box-regal-hausgemachtes.webp" alt="Gläser in der Wilts Box: Sauce Bolognese und Butterbrotsgurken" width="1600" height="1067" loading="lazy" /></a>
         <a data-lightbox="box" href="/bilder/unternehmen/wilts-box-korb-kartoffeln.webp"><img src="/bilder/unternehmen/wilts-box-korb-kartoffeln.webp" alt="Korb mit Kartoffelnetzen in der Wilts Box" width="1600" height="1067" loading="lazy" /></a>
         <a data-lightbox="box" href="/bilder/unternehmen/wilts-box-regale-uebersicht.webp"><img src="/bilder/unternehmen/wilts-box-regale-uebersicht.webp" alt="Blick in die Wilts Box mit Regalen und Kaffeestation" width="1600" height="1067" loading="lazy" /></a>
         <a data-lightbox="box" href="/bilder/unternehmen/wilts-box-kasse-kaffee.webp"><img src="/bilder/unternehmen/wilts-box-kasse-kaffee.webp" alt="Kassenterminal und Kaffeemaschine in der Wilts Box" width="1600" height="1067" loading="lazy" /></a>
@@ -168,8 +168,12 @@ const jsonLd = [
     <p class="sub-lead-center">Die Auswahl wechselt mit Saison und Nachfrage. Diese Bereiche sind immer dabei.</p>
     <div class="sub-cards sub-cards--3">
       <div class="sub-card">
-        <h3>Hausgemachtes</h3>
-        <p>Salate, marinierte Spezialitäten und Küchenfertiges aus unserer Manufaktur.</p>
+        {/* Keine Sammelbezeichnung ueber dieser Karte, die alles dem eigenen Haus zuschreibt:
+            Feinkostsalate und Schnittware kommen von Heinemann, nur die Pfannengerichte entstehen
+            im Haus. Vorbild ist sortiment-und-leistungen.astro, Abschnitt kuechenfertig.
+            Astro-Kommentar, nicht HTML-Kommentar: sonst steht der Hinweis im Quelltext der Seite. */}
+        <h3>Feinkost und Küchenfertiges</h3>
+        <p>Feinkostsalate, geschnittenes Gemüse und unsere im Haus marinierten Pfannengerichte.</p>
       </div>
       <div class="sub-card">
         <h3>Frisches</h3>
