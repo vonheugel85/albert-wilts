@@ -10,7 +10,8 @@
     "start": "node server.mjs",
     "auslesen": "node angebote-auslesen.mjs",
     "test:pruefen": "node test/pruefen-referenz.mjs",
-    "test:bewertungen": "node test/bewertungen.mjs"
+    "test:bewertungen": "node test/bewertungen.mjs",
+    "test:waechter": "node test/waechter.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

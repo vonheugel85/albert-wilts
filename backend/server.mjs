@@ -19,6 +19,8 @@
 //   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET   Google-Bewertungen, Einrichtung siehe lib/google.mjs
 //   GOOGLE_REFRESH_TOKEN   optional, statt der Anmeldung im Portal
 //   BEWERTUNGEN_UHRZEITEN  Abruf der Bewertungen, volle Stunden deutscher Zeit, Default 8,18
+//   WAECHTER_UHRZEIT   taeglicher Blick auf die Angebotsseite, volle Stunde deutscher Zeit, Default 17
+//   WAECHTER_VORLAUF   Tage vor Ablauf der letzten Woche, ab denen gewarnt wird, Default 1
 //   DATA_DIR           Default ./data, in Coolify ein Volume
 //   PORT               Default 8080
 import http from 'node:http';
@@ -34,6 +36,7 @@ import { grafikenZu, zip } from './lib/social.mjs';
 import * as google from './lib/google.mjs';
 import { abgleich, gleicheAb, starteZeitplan, speichereVorschlag, schlageNeuVor, veroeffentliche, setzeStatus, importiereDashboard, PROFIL_IDS } from './lib/bewertungen.mjs';
 import { bewertungenSeite, rueckrufSeite } from './lib/seiten-bewertungen.mjs';
+import { starteWaechter, sieNach } from './lib/waechter.mjs';
 
 const PORT = Number(process.env.PORT ?? 8080);
 const PASSWORT = process.env.BACKEND_PASSWORT;
@@ -260,6 +263,13 @@ const server = http.createServer(async (req, res) => {
       await rufePostfachAb();
       return weiter(res, '/', `Postfach: ${postfach.ergebnis}`);
     }
+    // Waechterlauf von Hand, zum Pruefen ohne auf die Uhrzeit zu warten. Schickt dieselbe
+    // Mail wie der taegliche Lauf, aendert aber den Merker nicht: der Abendlauf kommt trotzdem.
+    if (url.pathname === '/waechter') {
+      const l = await sieNach();
+      const zahl = `${l.gueltig.length} gültige Woche(n), ${l.wartend.length} Entwurf/Entwürfe offen`;
+      return weiter(res, '/', `Wächter: ${l.art === 'ok' ? `alles in Ordnung, ${zahl}` : `${l.art}, ${zahl}, Meldung verschickt`}`);
+    }
     if (url.pathname === '/hochladen') {
       const f = await formular(req);
       const dateien = f.getAll('blatt').filter((d) => typeof d === 'object' && d.size > 0);
@@ -297,6 +307,8 @@ server.listen(PORT, () => {
   for (const e of alleEntwuerfe()) if (e.status === 'freigegeben') pruefeLive(e.freitag, { versuche: 3 });
   bewertungsUhrzeiten = starteZeitplan();
   console.log(`Google-Bewertungen: ${google.verbunden() ? `Abruf um ${bewertungsUhrzeiten.join(' und ')} Uhr` : google.konfiguriert() ? 'noch nicht verbunden' : 'nicht eingerichtet'}`);
+  const w = starteWaechter();
+  console.log(`Wächter Angebotsseite: täglich ${w.uhrzeit} Uhr, Vorwarnung ${w.vorlauf} Tag(e) vor Ablauf`);
   if (postfach.konfiguriert) {
     setTimeout(rufePostfachAb, 10_000);
     setInterval(rufePostfachAb, POLL_MINUTEN * 60_000);

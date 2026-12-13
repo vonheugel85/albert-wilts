@@ -126,6 +126,8 @@ ${meldung ? `<div class="box">${esc(meldung)}</div>` : ''}
 <h1>Wochenangebote</h1>
 <div class="box">Postfach: ${postfach.konfiguriert ? `alle ${postfach.minuten} Minuten, letzter Abruf ${esc(datum(postfach.letzter) || 'noch keiner')}${postfach.ergebnis ? `, ${esc(postfach.ergebnis)}` : ''}` : 'nicht eingerichtet (IMAP_HOST, IMAP_USER, IMAP_PASS fehlen)'}
 ${postfach.konfiguriert ? `<form method="post" action="/postfach" style="display:inline;margin-left:12px"><button>Jetzt abrufen</button></form>` : ''}</div>
+<div class="box">Wächter: sieht täglich nach, ob die Angebotsseite leer zu laufen droht, und meldet es per Mail.
+<form method="post" action="/waechter" style="display:inline;margin-left:12px"><button>Jetzt nachsehen</button></form></div>
 <div style="overflow-x:auto"><table><tr><th>Woche</th><th>Status</th><th>Blätter</th><th>Angebote</th><th>Zuletzt</th></tr>${zeilen || '<tr><td colspan="5">Noch keine Entwürfe.</td></tr>'}</table></div>
 <h2>Blätter von Hand hochladen</h2>
 <form class="box" method="post" action="/hochladen" enctype="multipart/form-data">
