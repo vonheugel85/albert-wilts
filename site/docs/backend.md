@@ -1,6 +1,6 @@
 # Backend: Wochenangebote und Google-Bewertungen
 
-Stand: 2026-12-09 (Google hat den API-Zugang freigegeben, beide Standorte sind zugeordnet, der erste Abruf über die API ist gelaufen. Eine Antwort ist über die API noch nicht veröffentlicht worden).
+Stand: 2026-12-13 (Wächter auf die Angebotsseite ergänzt. Google hat den API-Zugang freigegeben, beide Standorte sind zugeordnet, der erste Abruf über die API ist gelaufen. Eine Antwort ist über die API noch nicht veröffentlicht worden).
 Entscheidungen und Begründungen. Verfahrensdetails stehen als Kommentar am Code in `backend/` (Kopf jeder Datei).
 
 ## Was es tut
@@ -29,6 +29,18 @@ zu zwölf Minuten, ob die Woche auf `/aktuelle-angebote/` steht.
 - **Zuordnung ohne Modell.** Laden oder Markt und die Woche (über den Freitag)
   werden am Text erkannt. Blätter, die nicht passen (Weihnachtsverkauf als PDF),
   werden gemeldet und von Hand eingetragen.
+- **Wächter auf die Angebotsseite, weil Stillstand sich sonst nicht meldet.**
+  Die Kette meldet sich nur, wenn ein Blatt eingeht oder eine Freigabe läuft.
+  Bleibt die Freigabe liegen, passiert gar nichts, und das fällt erst auf, wenn
+  die Seite leer ist. Genau so geschehen am 13.12.2026: Das Blatt lag seit dem
+  07.12. als Entwurf, die Woche davor lief Samstag ab, und die Angebotsseite
+  stand den Sonntagvormittag über leer. `backend/lib/waechter.mjs` sieht deshalb
+  täglich um 17 Uhr nach und meldet drei Lagen per Mail: keine gültige Woche
+  mehr, letzte Woche endet heute oder morgen ohne Nachfolger, oder die Datei hat
+  Angebote und die Website zeigt sie trotzdem nicht. Die letzte Lage deckt die
+  Lücke nach der Freigabe ab: `pruefeLive` schaut nur zwölf Minuten lang hin.
+  Gemeldet wird nur bei Befund, höchstens einmal am Tag, aber täglich erneut,
+  solange die Lage besteht.
 - **Eigene Coolify-App, Deploy nur manuell.** `albert-wilts-backend`, Base
   Directory `/backend`, Volume `/data`. Kein Webhook-Secret, damit nicht jede
   Freigabe auch das Backend neu startet. Nach Änderungen am Backend-Code per

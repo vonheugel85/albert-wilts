@@ -1,6 +1,6 @@
 # Newsletter: eigene Listmonk-Instanz
 
-Stand: 2026-12-06 (Testmail mit [Test] markiert). Entscheidungen und Begruendungen, keine Zustandsliste.
+Stand: 2026-12-13 (API-Benutzer heisst admin-api). Entscheidungen und Begruendungen, keine Zustandsliste.
 
 ## Warum eine eigene Instanz
 
@@ -173,6 +173,18 @@ Angebotsblaetter und gibt frei. Verfahrensdetails stehen am Skript
 Regeln dabei: Token per `grep` aus `env.local`, nie per `source`, nie im
 Chat ausgeben. Abonnenten nur zaehlen, keine Adressen in Chat oder Doku.
 
+Der API-Benutzer heisst **`admin-api`**, nicht `admin`. Der Header lautet also
+`Authorization: token admin-api:<AW_LISTMONK_API_TOKEN>`. `admin` ist das Konto
+fuer die Oberflaeche und wird von der API mit 403 "invalid API credentials"
+abgewiesen, obwohl der Token stimmt (gesucht am 13.12.2026, zuerst falsch auf
+einen abgelaufenen Token geschlossen). In `env.local` steht unter
+`AW_LISTMONK_ADMIN_USER` der Oberflaechen-Benutzer; ein Eintrag fuer den
+API-Benutzer fehlt dort noch.
+
+Die Testmail geht nur an eine Adresse, die in Listmonk als Abonnent existiert,
+sonst antwortet die API mit 400 "Es sind keine Abonnenten fuer den Test
+vorhanden". Die Adresse in `MAIL_TO` ist keiner.
+
 Herkunft KW 46: Kampagne 2 wurde am 08.11.2026 angelegt, nicht von Manuel
 selbst und aus keiner Claude-Code-Sitzung auf dem Arbeitsrechner (Verlaeufe
 am 22.11.2026 durchsucht). Wer sie gebaut hat, ist offen; Listmonk speichert
@@ -242,6 +254,17 @@ zugestellt, 5 Soft Bounces, 1 Hard Bounce, 4 blockiert (Sperrliste). 28 von 31
 zurueckgestellten Mails gingen an t-online.de ("450 Please retry at a later
 time"), t-online drosselt, Brevo stellt erneut zu. Erste Kampagne mit "[Test]"
 im Betreff der Testmail.
+
+Sechste Kampagne "Wochenangebote KW 51" (Listmonk-ID 7): geplant fuer Sonntag,
+13.12.2026, 18.00 Uhr an 928 bestaetigte Abonnenten. Die Woche kam ueber die
+Backend-Freigabe, allerdings erst am Sonntagmittag: Das Blatt lag seit dem
+07.12. als Entwurf im Portal, die Freigabe blieb liegen, und so stand
+/aktuelle-angebote von Samstagabend bis Sonntag 12.05 Uhr ohne Angebote da.
+Daraus entstand der Waechter in `backend/lib/waechter.mjs`. Vor der Planung
+geprueft: Body wortgleich mit `angebote-wochen.js`, Schreibregeln bestanden
+(das Skript bricht sonst ab), alle zehn Angebote und elf Preise, davon zwei
+"Vorraetig", Saison-Block zur Weihnachtsvorbestellung noch dabei (Stichtag
+18.12.), Button-Ziel 200, Betreff ohne die Test-Markierung.
 
 Planen per API: `PUT /api/campaigns/<id>` mit dem vollstaendigen
 Kampagnenobjekt und `send_at` als ISO-Zeit mit Offset, danach
