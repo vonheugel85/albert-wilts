@@ -12,7 +12,10 @@
 // orte:      'laden' | 'markt' (ein Angebot kann an beiden Orten gelten)
 // dauerhaft: true fuer Standardartikel, die jede Woche gelten. Sie stehen im Raster immer am Ende.
 // preis:     normalerweise ein Betrag; 'Vorrätig' fuer Besonderheiten ohne Preisangabe.
-// Das Mittagsgericht steht immer zuerst (eigener Block ueber dem Raster).
+// Das Mittagsgericht steht zuerst (eigener Block ueber dem Raster). Es ist optional: eine Woche
+// ohne Freitag hat keinen Ladenverkauf und damit kein Mittagsgericht, dann faellt der Block weg.
+// orteDetail: optional pro Woche, ueberschreibt einzelne Zeilen aus ortDetail unten. Noetig in
+// Sonderwochen, in denen die Standardzeile nicht stimmt (Weihnachten: keine Maerkte am 25./26.12.).
 
 export const ortLabel = {
   laden: 'Laden',

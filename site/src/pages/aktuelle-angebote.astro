@@ -20,19 +20,39 @@ function datumKurz(iso: string): string {
 }
 
 // Pro Woche: dauerhafte Standardartikel ans Ende, Dialog-Liste mit Mittagsgericht zuerst.
+// mittagsgericht fehlt in Wochen ohne Freitag, etwa der Weihnachtswoche: dann faellt der
+// Block weg, statt mit einem erfundenen Gericht zu stehen (Manuel, 20.12.2026).
 const ansichten = wochen.map((w, index) => {
   const sortiert = [...w.angebote].sort((a, b) => Number(a.dauerhaft ?? false) - Number(b.dauerhaft ?? false));
+  const mittagsgericht = w.mittagsgericht ?? null;
   return {
     index,
     zeitraum: w.zeitraum,
-    mittagsgericht: w.mittagsgericht,
+    mittagsgericht,
+    orteDetail: { ...ortDetail, ...(w.orteDetail ?? {}) },
     sortiert,
     kw: kalenderwoche(w.zeitraum.von),
     tabLabel: index === 0 ? `Diese Woche bis ${datumKurz(w.zeitraum.bis)}` : `Nächste Woche ab ${datumKurz(w.zeitraum.von)}`,
-    dialoge: [{ ...w.mittagsgericht, kategorie: w.mittagsgericht.badge }, ...sortiert],
+    dialoge: mittagsgericht
+      ? [{ ...mittagsgericht, kategorie: mittagsgericht.badge }, ...sortiert]
+      : sortiert,
   };
 });
 const letzteBis = wochen[wochen.length - 1].zeitraum.bis;
+
+// Welche Orte kommen in den gezeigten Wochen ueberhaupt vor. In einer Woche ohne Freitag gilt
+// kein Angebot im Laden: dann darf die Einleitung ihn nicht nennen und der Filter nicht auf eine
+// leere Liste zeigen (Manuel, 20.12.2026).
+const gezeigteOrte = new Set(
+  ansichten.flatMap((w) => [...(w.mittagsgericht?.orte ?? []), ...w.sortiert.flatMap((a) => a.orte)]),
+);
+const imLaden = gezeigteOrte.has('laden');
+const aufDemMarkt = gezeigteOrte.has('markt');
+const wo = imLaden && aufDemMarkt
+  ? 'Frisch im Ladenverkauf am Freitag und an unseren Marktständen.'
+  : imLaden
+    ? 'Frisch im Ladenverkauf am Freitag.'
+    : 'Frisch an unseren Marktständen.';
 ---
 
 <BaseLayout
@@ -64,7 +84,7 @@ const letzteBis = wochen[wochen.length - 1].zeitraum.bis;
   <Section bg="#fff" id="angebote">
     <div data-letzte-bis={letzteBis}>
       <h2 class="sub-h2-center" id="ang-titel">Unsere Angebote der Kalenderwoche&nbsp;{ansichten[0].kw}</h2>
-      <p class="sub-lead-center">Frisch im Ladenverkauf am Freitag und an unseren Marktständen. Tippen Sie ein Angebot an, um alle Einzelheiten zu sehen.</p>
+      <p class="sub-lead-center">{wo} Tippen Sie ein Angebot an, um alle Einzelheiten zu sehen.</p>
 
       <p class="ang-veraltet" id="ang-veraltet" hidden>
         Diese Angebote sind abgelaufen. Die neuen Angebote der Woche erscheinen in Kürze.
@@ -81,11 +101,13 @@ const letzteBis = wochen[wochen.length - 1].zeitraum.bis;
         <p class="ang-swipe-hinweis">Sie können auch zwischen den Wochen wischen.</p>
       )}
 
-      <div class="ang-filter" role="group" aria-label="Angebote filtern">
-        <button type="button" class="ang-filter-btn" aria-pressed="true" data-filter="alle">Alle Angebote</button>
-        <button type="button" class="ang-filter-btn" aria-pressed="false" data-filter="laden">Ladenverkauf</button>
-        <button type="button" class="ang-filter-btn" aria-pressed="false" data-filter="markt">Wochenmarkt</button>
-      </div>
+      {imLaden && aufDemMarkt && (
+        <div class="ang-filter" role="group" aria-label="Angebote filtern">
+          <button type="button" class="ang-filter-btn" aria-pressed="true" data-filter="alle">Alle Angebote</button>
+          <button type="button" class="ang-filter-btn" aria-pressed="false" data-filter="laden">Ladenverkauf</button>
+          <button type="button" class="ang-filter-btn" aria-pressed="false" data-filter="markt">Wochenmarkt</button>
+        </div>
+      )}
 
       <div class="ang-wviewport">
         {ansichten.map((w) => (
@@ -94,18 +116,20 @@ const letzteBis = wochen[wochen.length - 1].zeitraum.bis;
               <span>{w.index > 0 ? 'Vorschau: ' : ''}{w.zeitraum.label}, solange der Vorrat reicht</span>
             </p>
 
-            <article class="ang-highlight" data-orte={w.mittagsgericht.orte.join(' ')} data-dialog={`dlg-w${w.index}-${w.mittagsgericht.id}`}>
-              <span class="ang-highlight-badge">{w.mittagsgericht.badge}</span>
-              <div class="ang-highlight-body">
-                <h3>{w.mittagsgericht.titel}</h3>
-                <p>{w.mittagsgericht.beschreibung}</p>
-              </div>
-              <div class="ang-highlight-preis">
-                <span class="ang-preis">{w.mittagsgericht.preis}</span>
-                <span class="ang-einheit">{w.mittagsgericht.einheit}</span>
-              </div>
-              <button type="button" class="ang-more">Details ansehen <span class="ang-arrow">&#8594;</span></button>
-            </article>
+            {w.mittagsgericht && (
+              <article class="ang-highlight" data-orte={w.mittagsgericht.orte.join(' ')} data-dialog={`dlg-w${w.index}-${w.mittagsgericht.id}`}>
+                <span class="ang-highlight-badge">{w.mittagsgericht.badge}</span>
+                <div class="ang-highlight-body">
+                  <h3>{w.mittagsgericht.titel}</h3>
+                  <p>{w.mittagsgericht.beschreibung}</p>
+                </div>
+                <div class="ang-highlight-preis">
+                  <span class="ang-preis">{w.mittagsgericht.preis}</span>
+                  <span class="ang-einheit">{w.mittagsgericht.einheit}</span>
+                </div>
+                <button type="button" class="ang-more">Details ansehen <span class="ang-arrow">&#8594;</span></button>
+              </article>
+            )}
 
             <div class="ang-grid">
               {w.sortiert.map((a) => (
@@ -199,7 +223,7 @@ const letzteBis = wochen[wochen.length - 1].zeitraum.bis;
         <p class="ang-dialog-desc">{a.detail}</p>
         <p class="ang-dialog-label">Erhältlich</p>
         <ul class="ang-dialog-verf">
-          {a.orte.map((o) => <li>{ortDetail[o]}</li>)}
+          {a.orte.map((o) => <li>{w.orteDetail[o]}</li>)}
         </ul>
         <p class="ang-dialog-note">{a.hinweis ?? `${w.zeitraum.label}, solange der Vorrat reicht.`}</p>
       </div>
@@ -298,8 +322,10 @@ const letzteBis = wochen[wochen.length - 1].zeitraum.bis;
       });
     };
     filterBtns.forEach((btn) => btn.addEventListener('click', () => setzeFilter(btn.dataset.filter ?? 'alle')));
+    // Ohne Filterleiste gilt nur ein Ort. Ein ?ort= aus den CTAs wuerde dann im ungueltigen
+    // Fall alle Karten ausblenden, ohne Knopf zum Zuruecksetzen (Manuel, 20.12.2026).
     const ortParam = new URLSearchParams(location.search).get('ort');
-    if (ortParam === 'laden' || ortParam === 'markt') setzeFilter(ortParam);
+    if (filterBtns.length && (ortParam === 'laden' || ortParam === 'markt')) setzeFilter(ortParam);
 
     // ── Detail-Dialoge ──
     karten.forEach((k) => {
