@@ -277,6 +277,28 @@ geprueft: Body wortgleich mit `angebote-wochen.js`, Schreibregeln bestanden
 "Vorraetig", Saison-Block zur Weihnachtsvorbestellung noch dabei (Stichtag
 18.12.), Button-Ziel 200, Betreff ohne die Test-Markierung.
 
+Siebte Kampagne "Weihnachtsgruss 2026" (Listmonk-ID 8): Sonderausgabe ohne
+Angebote, versendet Sonntag, 20.12.2026, 20.30 Uhr an 928 bestaetigte
+Abonnenten, Listmonk fertig nach 18 Sekunden, 928 von 928. Brevo hat alle
+angenommen, keine Kontingentsperre wie in KW 51: seit der Erneuerung am
+15.12. lief kein Versand. Keine Bounces in der ersten Stunde.
+
+Nicht ueber `scripts/newsletter-body.mjs`, das eine Angebotswoche braucht und
+Mittagsgericht, Angebotstabelle, Gueltigkeitszeile und den Button fest setzt.
+Stattdessen ein eigener Generator, Kastenstil und Schriften aus Kampagne 4,
+Grafik `weihnachtsgruss-mail.jpg` (Mediathek-ID 12, 960 x 505). Inhalt:
+Abholtag am 23.12., Wiedereroeffnung am 08.01.2027 und die Termine der
+Weihnachtswoche als eigene Tabelle statt des Standardblocks "Wo Sie uns
+finden". Quellen: Anke per WhatsApp am 14. und 15.12.2026.
+
+Eine Korrektur kurz vor dem Versand: Der Einleitungssatz sagte "Diesmal gibt
+es keine Angebote". Zu dem Zeitpunkt war die Weihnachtswoche 22. bis 24.12.
+bereits online, der Satz haette ihr widersprochen. Jetzt: "Unsere Angebote bis
+Heiligabend gelten auf dem Wochenmarkt." Das stimmt doppelt, weil alle vier
+Angebote reine Marktangebote sind. Vor der Planung geprueft: Schreibregeln
+bestanden, Body vollstaendig ASCII, Vorschau mit Template 5, alle Links 200,
+Testmail mit "[Test] " im Betreff.
+
 Planen per API: `PUT /api/campaigns/<id>` mit dem vollstaendigen
 Kampagnenobjekt und `send_at` als ISO-Zeit mit Offset, danach
 `PUT /api/campaigns/<id>/status` mit `{"status":"scheduled"}`. Das Feld
