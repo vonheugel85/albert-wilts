@@ -6,18 +6,31 @@
   Schaltet beim Build nach Datum um, die Site wird mit jedem Push neu gebaut:
     bis Freitag, 27.11.2026, 18 Uhr   Einladung zum Weihnachtsverkauf
     danach bis zum Bestellschluss      Weihnachtsessen vorbestellen
+    danach bis Freitag, 08.01.2027     Feiertage: Abholtag, Ladenpause, Marktausfall
     danach                             nichts
-  Der Bestellschluss steht in data/weihnachten.js, gemeinsam mit Popup, Saisonhinweis
+  Alle Stichtage stehen in data/weihnachten.js, gemeinsam mit Popup, Saisonhinweis
   und der Weiterleitung im Server.
-  Zwischen Stichtag und naechstem Deploy kann noch die alte Fassung stehen.
+  Zwischen Stichtag und naechstem Deploy kann noch die alte Fassung stehen, deshalb
+  raeumt die Feiertagsphase ihre abgelaufenen Saetze im Browser selbst weg: zwischen
+  den Jahren laeuft kein Deploy (Manuel, 20.12.2026).
+  Kein Knopf in der Feiertagsphase: /weihnachtsverkauf leitet seit dem Bestellschluss
+  auf /ladenverkauf weiter, der Knopf liefe im Kreis.
   Fuer das naechste Jahr: Daten und Texte unten anpassen, Einbindungen bleiben.
 */
-import { bestellschluss } from '../data/weihnachten.js';
+import { bestellschluss, abholtagHinweis, ladenHinweis, marktHinweis } from '../data/weihnachten.js';
 
 const jetzt = new Date();
 const verkaufEnde = new Date('2026-11-27T18:00:00+01:00');
 
-const phase = jetzt < verkaufEnde ? 'verkauf' : jetzt < bestellschluss ? 'vorbestellen' : null;
+const abholtag = abholtagHinweis(jetzt);
+const laden    = ladenHinweis(jetzt);
+const markt    = marktHinweis(jetzt);
+
+const phase = jetzt < verkaufEnde
+  ? 'verkauf'
+  : jetzt < bestellschluss
+    ? 'vorbestellen'
+    : laden ? 'feiertage' : null;
 
 const inhalt = phase === 'verkauf'
   ? {
@@ -26,6 +39,14 @@ const inhalt = phase === 'verkauf'
       text: 'Wild, Rind, Schinken und vieles mehr für Ihr Festessen, im Ladenverkauf in Upgant-Schott. Wie jedes Jahr am Freitag vor dem 1. Advent.',
       knopf: { href: '/weihnachtsverkauf/', label: 'Zum Weihnachtsverkauf' },
       link: { href: '/weihnachtsverkauf/#vorbestellen', label: 'Weihnachtsessen vorbestellen' },
+    }
+  : phase === 'feiertage'
+  ? {
+      eyebrow: 'Unsere Feiertage',
+      titel: 'Ladenverkauf geschlossen bis Freitag, 8.\u00A0Januar\u00A02027',
+      text: null,
+      knopf: null,
+      link: null,
     }
   : {
       eyebrow: 'Weihnachtsessen vorbestellen',
@@ -45,15 +66,35 @@ import Button from './Button.astro';
       <div class="wt-text">
         <p class="wt-eyebrow">{inhalt.eyebrow}</p>
         <h2 class="wt-titel">{inhalt.titel}</h2>
-        <p class="wt-lead" set:html={inhalt.text.replace('Upgant-Schott', '<span class="wt-nobr">Upgant-Schott</span>')} />
+        {inhalt.text && (
+          <p class="wt-lead" set:html={inhalt.text.replace('Upgant-Schott', '<span class="wt-nobr">Upgant-Schott</span>')} />
+        )}
+        {phase === 'feiertage' && (
+          <div class="wt-saetze">
+            {abholtag && <p class="wt-lead" data-pause-bis={abholtag.bis}>{abholtag.text}</p>}
+            {laden    && <p class="wt-lead" data-pause-bis={laden.bis}>{laden.text}</p>}
+            {markt    && <p class="wt-lead" data-pause-bis={markt.bis}>{markt.text}</p>}
+            <p class="wt-lead">Die <a href="/box">Wilts Box 24/7</a> ist durchgehend für Sie geöffnet.</p>
+          </div>
+        )}
       </div>
-      <div class="wt-actions">
-        <Button href={inhalt.knopf.href} label={inhalt.knopf.label} />
-        {inhalt.link && <Button href={inhalt.link.href} variant="link" label={inhalt.link.label} />}
-      </div>
+      {inhalt.knopf && (
+        <div class="wt-actions">
+          <Button href={inhalt.knopf.href} label={inhalt.knopf.label} />
+          {inhalt.link && <Button href={inhalt.link.href} variant="link" label={inhalt.link.label} />}
+        </div>
+      )}
     </div>
   </section>
 )}
+
+<script>
+  // Abgelaufene Saetze im Browser entfernen, weil zwischen den Jahren kein Deploy laeuft.
+  document.querySelectorAll<HTMLElement>('.wt [data-pause-bis]').forEach((el) => {
+    const bis = new Date(el.dataset.pauseBis ?? '');
+    if (!Number.isNaN(bis.getTime()) && Date.now() >= bis.getTime()) el.remove();
+  });
+</script>
 
 <style>
   .wt {
@@ -89,6 +130,8 @@ import Button from './Button.astro';
     margin: 0 0 8px;
   }
   .wt-lead { font-size: 17px; line-height: 28px; color: #555; margin: 0; max-width: 680px; }
+  .wt-saetze { display: flex; flex-direction: column; gap: 8px; }
+  .wt-saetze :global(a) { color: #4F7146; font-weight: 700; }
   .wt-lead :global(.wt-nobr) { white-space: nowrap; }
   .wt-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 

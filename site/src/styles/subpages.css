@@ -1395,6 +1395,17 @@ form:focus-within > .nl-namen, form.ist-offen > .nl-namen { max-height: 80px; op
 .ang-ort-hinweis { font-size: 15px; line-height: 24px; color: #7F7F7F; margin: 14px 0 0; }
 .ang-ort-hinweis a { color: #4F7146; font-weight: 700; font-size: 15px; line-height: 24px; }
 
+/* Feiertagspause im Ladenverkauf. Abgesetzt, weil die Zeile "Freitag 8 bis 18 Uhr"
+   darueber sonst unwidersprochen gilt (Manuel, 20.12.2026). */
+.ang-ort-pause {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  background: #FBF3E6;
+  border-left: 3px solid #D08C2E;
+}
+.ang-ort-pause p { font-size: 15px; line-height: 24px; color: #3B3C42; margin: 0; }
+.ang-ort-pause p + p { margin-top: 8px; }
+
 /* ── Responsive ── */
 @media (max-width: 1000px) {
   .ang-grid { grid-template-columns: 1fr 1fr; }

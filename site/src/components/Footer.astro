@@ -1,4 +1,11 @@
 ---
+// Kurzfassung der Feiertagspause. Der Footer steht auf jeder Seite und behauptet sonst
+// durchgehend "Jeden Freitag 8 bis 18 Uhr" (Manuel, 20.12.2026). Lang steht sie im
+// WeihnachtsTeaser, Stichtage in data/weihnachten.js.
+import { ladenHinweis, marktHinweis } from '../data/weihnachten.js';
+const laden = ladenHinweis();
+const markt = marktHinweis();
+
 // Marktzeiten: volle Tagesnamen nach Staging-Vorlage.
 // » final bestätigen (Markttage noch nicht freigegeben).
 const marktzeiten = [
@@ -141,6 +148,9 @@ const marktzeiten = [
           <p style="margin:0 0 4px;"><strong style="font-weight:700; color:rgba(255,255,255,0.6);">Wann:</strong></p>
           <p style="margin:0 0 4px;">Jeden Freitag</p>
           <p style="margin:0 0 4px;">8 bis 18 Uhr</p>
+          {laden && (
+            <p data-pause-bis={laden.bis} style="margin:0 0 4px; color:#F3C98B;">{laden.kurz}</p>
+          )}
           <p style="margin:0 0 12px;"><a href="/box" style="color:rgba(255,255,255,0.6); text-decoration:underline;">Wilts Box 24/7: immer geöffnet</a></p>
           <p style="margin:0 0 4px;"><strong style="font-weight:700; color:rgba(255,255,255,0.6);">Wo:</strong></p>
           <p style="margin:0 0 4px;">Hansestraße 4</p>
@@ -181,11 +191,23 @@ const marktzeiten = [
             ))}
           </tbody>
         </table>
+        {markt && (
+          <p data-pause-bis={markt.bis} style="margin:12px 0 0; font-family: var(--font-sans); font-size:16px; line-height:26px; color:#F3C98B;">{markt.text}</p>
+        )}
       </div>
 
     </div>
   </div>
 </footer>
+
+<script>
+  // Abgelaufene Feiertagszeilen im Browser entfernen: zwischen den Jahren laeuft kein
+  // Deploy, der die Build-Fassung ersetzen wuerde (Manuel, 20.12.2026).
+  document.querySelectorAll<HTMLElement>('footer [data-pause-bis]').forEach((el) => {
+    const bis = new Date(el.dataset.pauseBis ?? '');
+    if (!Number.isNaN(bis.getTime()) && Date.now() >= bis.getTime()) el.remove();
+  });
+</script>
 
 <!--
   Copyright-Band (#bottom).

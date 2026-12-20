@@ -5,6 +5,13 @@ import Button            from '../components/Button.astro';
 import NewsletterSection from '../components/NewsletterSection.astro';
 import WeihnachtsPopup   from '../components/WeihnachtsPopup.astro';
 import { wochen, ortLabel, ortDetail, saisonHinweis } from '../data/angebote.js';
+import { abholtagHinweis, ladenHinweis, marktHinweis } from '../data/weihnachten.js';
+
+// Feiertagspause. Steht in den Kaesten, weil "Freitag 8 bis 18 Uhr" und die fuenf
+// Markttage darueber sonst unwidersprochen gelten.
+const abholtag = abholtagHinweis();
+const laden    = ladenHinweis();
+const markt    = marktHinweis();
 
 // ISO-Kalenderwoche aus dem Gueltigkeitsbeginn; haelt sich beim Datentausch von selbst aktuell.
 function kalenderwoche(iso: string): number {
@@ -181,6 +188,12 @@ const wo = imLaden && aufDemMarkt
               <tr><td>Freitag</td><td>8 bis 18 Uhr</td></tr>
             </tbody>
           </table>
+          {(abholtag || laden) && (
+            <div class="ang-ort-pause">
+              {abholtag && <p data-pause-bis={abholtag.bis}>{abholtag.text}</p>}
+              {laden && <p data-pause-bis={laden.bis}>{laden.text}</p>}
+            </div>
+          )}
           <p class="ang-ort-hinweis">Rund um die Uhr: die <a href="/box">Wilts Box 24/7</a> auf dem Betriebsgelände.</p>
         </div>
       </div>
@@ -196,6 +209,11 @@ const wo = imLaden && aufDemMarkt
               <tr><td>Samstag</td><td>Emden</td></tr>
             </tbody>
           </table>
+          {markt && (
+            <div class="ang-ort-pause">
+              <p data-pause-bis={markt.bis}>{markt.text}</p>
+            </div>
+          )}
           <p class="ang-ort-hinweis"><a href="/wochenmarkt">Alles über unsere Wochenmärkte</a></p>
         </div>
       </div>
@@ -235,6 +253,18 @@ const wo = imLaden && aufDemMarkt
 </BaseLayout>
 
 <script>
+  // ── Feiertagspause im Ladenverkauf: faellt im Browser weg, sobald der Laden wieder
+  //    oeffnet. Nicht beim Build geschaltet, weil zwischen den Jahren kein Deploy laeuft
+  //    und der naechste vor dem 8.1. liegt (Manuel, 20.12.2026).
+  document.querySelectorAll<HTMLElement>('[data-pause-bis]').forEach((el) => {
+    const bis = new Date(el.dataset.pauseBis ?? '');
+    if (!Number.isNaN(bis.getTime()) && Date.now() >= bis.getTime()) el.remove();
+  });
+  // Kasten mitnehmen, wenn kein Satz uebrig bleibt.
+  document.querySelectorAll<HTMLElement>('.ang-ort-pause').forEach((k) => {
+    if (!k.querySelector('p')) k.remove();
+  });
+
   const root = document.getElementById('angebote');
   if (root) {
     // ── Abschaltung am Samstagabend: abgelaufene Wochen werden komplett entfernt,
