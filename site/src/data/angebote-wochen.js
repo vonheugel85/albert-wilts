@@ -6,121 +6,37 @@
 export const wochen = [
   {
     zeitraum: {
-      von: "2026-12-15",
-      bis: "2026-12-19",
-      label: "Gültig vom 15. bis 19. Dezember 2026"
+      von: "2026-12-22",
+      bis: "2026-12-24",
+      label: "Gültig vom 22. bis 24. Dezember 2026"
     },
-    mittagsgericht: {
-      id: "mittagsgericht",
-      badge: "Mittagsgericht am Freitag",
-      titel: "Rindergulaschsuppe",
-      beschreibung: "Herzhafte Suppe mit Rindfleisch, am Freitag im Ladenverkauf.",
-      preis: "5,50 €",
-      einheit: "pro Portion",
-      orte: [
-        "laden"
-      ],
-      detail: "Rindergulaschsuppe als Portion zum Mitnehmen. Am Freitag im Ladenverkauf, solange der Vorrat reicht.",
-      hinweis: "Tipp für die Mittagspause: am besten vorbestellen unter 04934 91060."
+    orteDetail: {
+      markt: "Wochenmärkte diese Woche: Dienstag in Emden, Mittwoch auf Norderney, Donnerstag bis 12 Uhr in Emden"
     },
     angebote: [
       {
-        id: "haehnchen-gyros",
+        id: "haehnchenbrustfilet",
         kategorie: "Geflügel",
-        titel: "Frisches Hähnchen-Gyros",
-        beschreibung: "Saftiges Hähnchenkeulenfleisch, fertig gewürzt.",
+        titel: "Frisches Hähnchenbrustfilet",
+        beschreibung: "Zart und saftig.",
         preis: "10,90 €",
         einheit: "pro kg",
         orte: [
-          "laden",
           "markt"
         ],
-        detail: "Saftiges Hähnchenkeulenfleisch, fertig gewürzt für die Pfanne. Im Ladenverkauf und auf den Wochenmärkten erhältlich."
+        detail: "Zartes und saftiges Hähnchenbrustfilet. Auf den Wochenmärkten erhältlich."
       },
       {
-        id: "kikok-haehnchenbrustfilet",
-        kategorie: "Geflügel",
-        titel: "Frisches KIKOK-Hähnchenbrustfilet",
-        beschreibung: "Zartes Maishähnchenfilet mit Haut.",
-        preis: "13,90 €",
-        einheit: "pro kg",
+        id: "gefluegel-wiener",
+        kategorie: "Feinkost",
+        titel: "Geflügel-Wiener Würstchen",
+        beschreibung: "100 % Geflügelfleisch, mild geräuchert.",
+        preis: "6,50 €",
+        einheit: "pro 5 Stück",
         orte: [
-          "laden",
           "markt"
         ],
-        detail: "Zartes Brustfilet vom Maishähnchen, mit Haut. Im Ladenverkauf und auf den Wochenmärkten erhältlich."
-      },
-      {
-        id: "rinderbraten",
-        kategorie: "Rind",
-        titel: "Frischer Rinderbraten",
-        beschreibung: "Zarter Braten aus der Rinderunterschale.",
-        preis: "15,90 €",
-        einheit: "pro kg",
-        orte: [
-          "laden"
-        ],
-        detail: "Zarter Rinderbraten, geschnitten aus der Unterschale vom Rind. Gut geeignet zum Schmoren im Ofen oder Bräter."
-      },
-      {
-        id: "schweine-snirtjebraten",
-        kategorie: "Schwein",
-        titel: "Frischer Schweine-Snirtjebraten",
-        beschreibung: "Schweinefleisch für Snirtjebraten, bratfertig gewürzt.",
-        preis: "8,95 €",
-        einheit: "pro kg",
-        orte: [
-          "laden"
-        ],
-        detail: "Schweinefleisch für den ostfriesischen Snirtjebraten, bratfertig gewürzt."
-      },
-      {
-        id: "wildfleisch",
-        kategorie: "Wild",
-        titel: "Frisches Wildfleisch",
-        beschreibung: "Reh, Hirsch, Wildschwein, Hasen, Fasane und Wildbratwurst.",
-        preis: "Vorrätig",
-        einheit: "",
-        orte: [
-          "laden"
-        ],
-        detail: "Frisches Wildfleisch im Ladenverkauf: Reh, Hirsch, Wildschwein, Hasen und Fasane. Dazu Wildbratwurst, solange der Vorrat reicht."
-      },
-      {
-        id: "clementinen-orangen-nuesse",
-        kategorie: "Obst und Nüsse",
-        titel: "Orangen, Clementinen und Nüsse",
-        beschreibung: "Frisch vorrätig für die Adventszeit.",
-        preis: "Vorrätig",
-        einheit: "",
-        orte: [
-          "laden"
-        ],
-        detail: "Orangen, Clementinen und Nüsse, frisch vorrätig im Ladenverkauf. Passend für die Adventszeit."
-      },
-      {
-        id: "kartoffeln-cilena",
-        kategorie: "Kartoffeln",
-        titel: "Kartoffeln Cilena",
-        beschreibung: "Festkochend.",
-        preis: "4,99 €",
-        einheit: "je 4 kg",
-        orte: [
-          "laden"
-        ],
-        detail: "Festkochende Speisekartoffel im praktischen Gebinde."
-      },
-      {
-        id: "klei-kartoffeln-glorietta",
-        kategorie: "Kartoffeln",
-        titel: "Klei-Kartoffeln Glorietta",
-        beschreibung: "Festkochend.",
-        preis: "7,95 €",
-        einheit: "je 5 kg",
-        orte: [
-          "laden"
-        ],
-        detail: "Klei-Kartoffeln der Sorte Glorietta, festkochend, im praktischen Gebinde."
+        detail: "Wiener Würstchen aus 100 % Geflügelfleisch, mild geräuchert. Auf den Wochenmärkten erhältlich."
       },
       {
         id: "gefluegelsalat",
@@ -132,7 +48,7 @@ export const wochen = [
         orte: [
           "markt"
         ],
-        detail: "Geflügelsalat nach klassischer Art mit Salatmayonnaise, Ananas, Spargel und Mandarinen. Erhältlich auf den Wochenmärkten."
+        detail: "Geflügelsalat, klassisch mit Salatmayonnaise, Ananas, Spargel und Mandarinen. Auf den Wochenmärkten erhältlich."
       },
       {
         id: "haehnchenkeulen",
@@ -142,11 +58,10 @@ export const wochen = [
         preis: "1,50 €",
         einheit: "pro Stück",
         orte: [
-          "laden",
           "markt"
         ],
         dauerhaft: true,
-        detail: "Frische Hähnchenkeulen, jede Woche im Angebot. Ideal zum Braten im Ofen oder in der Pfanne."
+        detail: "Frische Hähnchenkeulen, einzeln erhältlich. Auf den Wochenmärkten erhältlich."
       }
     ]
   }
