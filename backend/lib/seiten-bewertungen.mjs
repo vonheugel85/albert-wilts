@@ -4,6 +4,7 @@ import { rahmen, esc, datum } from './seiten.mjs';
 import { PROFILE, pruefeAntwort } from './antwort.mjs';
 import { ladeProfil, PROFIL_IDS } from './bewertungen.mjs';
 import * as google from './google.mjs';
+import { website, websiteStand } from './website-bewertungen.mjs';
 
 const STIL = `<style>
 .bew{scroll-margin-top:16px}
@@ -33,6 +34,13 @@ const marke = (text, farbe, grund) => `<span class="badge" style="color:${farbe}
 const EINSCHAETZUNG = { positiv: ['Lob', '#2f5a27', '#e3efdf'], gemischt: ['Lob mit Kritik', '#8a6d00', '#fff4cc'], kritisch: ['Kritik', '#9b1c1c', '#fde2e2'] };
 const knopf = (profil, id, aktion, text, { klasse = '', frage = '' } = {}) =>
   `<form method="post" action="/bewertungen/${profil}/${esc(id)}/${aktion}"${frage ? ` onsubmit="return confirm('${frage}')"` : ''}><button${klasse ? ` class="${klasse}"` : ''}>${esc(text)}</button></form>`;
+
+// Nur bei Bewertungen, die ueberhaupt auf die Website koennen (fuenf Sterne mit Text)
+function websiteZeile(profil, b) {
+  const w = websiteStand(b);
+  if (!w.grund) return '';
+  return `<div class="aktionen" style="align-items:center"><span class="wann">Website: ${w.zeigen ? 'wird gezeigt' : 'wird nicht gezeigt'} (${esc(w.grund)})</span>${w.zeigen ? knopf(profil, b.id, 'ausblenden', 'Ausblenden', { klasse: 'leise' }) : knopf(profil, b.id, 'zeigen', 'Auf Website zeigen', { klasse: 'leise', frage: 'Diese Bewertung öffentlich auf der Website zeigen?' })}</div>`;
+}
 
 function kopfzeile(b, zusatz = '') {
   return `<div class="kopfzeile">${sterne(b.sterne)}<span class="wer">${esc(b.autor)}</span><span class="wann">${b.erstelltUngefaehr ? 'ca. ' : ''}${esc(tag(b.erstellt))}${b.geaendert && b.geaendert.slice(0, 10) !== (b.erstellt ?? '').slice(0, 10) ? `, geändert ${esc(tag(b.geaendert))}` : ''}</span>${zusatz}</div>
@@ -64,7 +72,8 @@ ${b.name ? '' : `<p class="wann" style="margin:10px 0 0">Aus dem Dashboard impor
 <div class="aktionen">
 ${knopf(profil, b.id, 'vorschlagen', v?.text ? 'Neu vorschlagen' : 'Antwort vorschlagen', { klasse: 'leise', frage: v?.text ? 'Neuen Vorschlag erstellen? Der jetzige Text wird ersetzt.' : '' })}
 ${knopf(profil, b.id, 'erledigt', b.name ? 'Ohne Antwort abhaken' : 'Abhaken', { klasse: 'leise' })}
-</div></div>`;
+</div>
+${websiteZeile(profil, b)}</div>`;
 }
 
 function archivZeile(profil, b) {
@@ -72,7 +81,7 @@ function archivZeile(profil, b) {
 ${kopfzeile(b, `${b.status === 'erledigt' ? marke(b.name ? 'ohne Antwort abgehakt' : 'abgehakt', '#555', '#eee') : ''}${b.entfernt ? marke('bei Google entfernt', '#555', '#eee') : ''}${b.antwort?.zustand && b.antwort.zustand !== 'APPROVED' ? marke(`Google: ${b.antwort.zustand}`, '#8a6d00', '#fff4cc') : ''}`)}
 ${b.antwort?.text ? `<div class="antwort">${esc(b.antwort.text)}</div><p class="wann" style="margin:4px 0 0">Antwort vom ${b.antwort.ungefaehr ? 'ca. ' : ''}${esc(tag(b.antwort.zeit))}</p>` : ''}
 ${b.status === 'erledigt' ? `<div class="aktionen">${knopf(profil, b.id, 'oeffnen', 'Wieder öffnen', { klasse: 'leise' })}</div>` : ''}
-</div>`;
+${websiteZeile(profil, b)}</div>`;
 }
 
 function profilBereich(profil, zuordnung) {
@@ -138,8 +147,10 @@ export function bewertungenSeite({ meldung, abgleich, uhrzeiten, publicUrl, stan
   } else {
     const zeiten = uhrzeiten.map((h) => `${h} Uhr`).join(' und ');
     anbindung = `<div class="box">Mit Google verbunden${g.verbundenAm ? ` seit ${esc(datum(g.verbundenAm))}` : ''}. Abruf täglich um ${esc(zeiten)}, letzter Abruf ${esc(datum(abgleich.letzter) || 'noch keiner seit dem Start')}${abgleich.ergebnis ? `: ${esc(abgleich.ergebnis)}` : ''}
+<p class="wann" style="margin:6px 0 0">Die Website übernimmt Schnitt, Anzahl und neue Bewertungen mit fünf Sternen einmal täglich nach dem ersten Abruf.${website.ergebnis ? ` Zuletzt ${esc(datum(website.letzter))}: ${esc(website.ergebnis)}` : ''}</p>
 <div class="aktionen" style="margin-bottom:0">
 <form method="post" action="/bewertungen/abrufen"><button>Jetzt abrufen</button></form>
+<form method="post" action="/bewertungen/website"><button>Website abgleichen</button></form>
 <a href="/bewertungen?standorte=1" style="align-self:center">Standorte zuordnen</a>
 <form method="post" action="/google/trennen" onsubmit="return confirm('Verbindung zu Google trennen? Der Abruf ruht, bis neu verbunden wird.')"><button class="leise">Verbindung trennen</button></form>
 </div></div>

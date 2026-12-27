@@ -34,8 +34,9 @@ import { holePostfach, postfachKonfiguriert } from './lib/postfach.mjs';
 import { melde } from './lib/melden.mjs';
 import { grafikenZu, zip } from './lib/social.mjs';
 import * as google from './lib/google.mjs';
-import { abgleich, gleicheAb, starteZeitplan, speichereVorschlag, schlageNeuVor, veroeffentliche, setzeStatus, importiereDashboard, PROFIL_IDS } from './lib/bewertungen.mjs';
+import { abgleich, gleicheAb, starteZeitplan, speichereVorschlag, schlageNeuVor, veroeffentliche, setzeStatus, setzeWebsite, importiereDashboard, PROFIL_IDS } from './lib/bewertungen.mjs';
 import { bewertungenSeite, rueckrufSeite } from './lib/seiten-bewertungen.mjs';
+import { stelleOnline } from './lib/website-bewertungen.mjs';
 import { starteWaechter, sieNach } from './lib/waechter.mjs';
 
 const PORT = Number(process.env.PORT ?? 8080);
@@ -238,6 +239,10 @@ const server = http.createServer(async (req, res) => {
       const r = await gleicheAb({ anlass: 'von Hand' });
       return weiter(res, '/bewertungen', r.ergebnis);
     }
+    if (url.pathname === '/bewertungen/website') {
+      try { return weiter(res, '/bewertungen', await stelleOnline()); }
+      catch (e) { return weiter(res, '/bewertungen', `Website nicht aktualisiert: ${e.message}`); }
+    }
     // Einmal-Import aus dem Unternehmensprofil-Dashboard, Format und Regeln in bewertungen.mjs
     if (url.pathname === '/bewertungen/import') {
       const d = (await formular(req)).get('datei');
@@ -246,7 +251,7 @@ const server = http.createServer(async (req, res) => {
       try { return weiter(res, '/bewertungen', `Import übernommen. ${importiereDashboard(await d.text())}`); }
       catch (e) { return weiter(res, '/bewertungen', `Import abgelehnt: ${e.message}`); }
     }
-    const bw = /^\/bewertungen\/([a-z]+)\/([\w-]{1,200})\/(speichern|vorschlagen|veroeffentlichen|erledigt|oeffnen)$/.exec(url.pathname);
+    const bw = /^\/bewertungen\/([a-z]+)\/([\w-]{1,200})\/(speichern|vorschlagen|veroeffentlichen|erledigt|oeffnen|zeigen|ausblenden)$/.exec(url.pathname);
     if (bw) {
       const [, profil, id, aktion] = bw;
       const zurueck = (text) => { res.writeHead(303, { Location: `/bewertungen?m=${encodeURIComponent(text)}#b-${id}` }); res.end(); };
@@ -256,6 +261,11 @@ const server = http.createServer(async (req, res) => {
         case 'veroeffentlichen': await veroeffentliche(profil, id, (await formular(req)).get('text')); return zurueck('Antwort bei Google veröffentlicht');
         case 'erledigt': setzeStatus(profil, id, 'erledigt'); return weiter(res, '/bewertungen', 'Abgehakt');
         case 'oeffnen': setzeStatus(profil, id, 'offen'); return zurueck('Wieder geöffnet');
+        case 'zeigen': case 'ausblenden': {
+          setzeWebsite(profil, id, aktion === 'zeigen');
+          try { return zurueck(`${await stelleOnline()}. Der Neubau dauert ein paar Minuten.`); }
+          catch (e) { return zurueck(`Gemerkt, aber nicht online gestellt: ${e.message}`); }
+        }
       }
     }
 
@@ -305,7 +315,13 @@ server.listen(PORT, () => {
   console.log(`Backend auf Port ${PORT}, Postfach ${postfach.konfiguriert ? `alle ${POLL_MINUTEN} min` : 'nicht eingerichtet'}${process.env.GITHUB_TROCKEN === '1' ? ', GitHub TROCKEN' : ''}`);
   // Nach einem Neustart laufende Live-Pruefungen wieder aufnehmen
   for (const e of alleEntwuerfe()) if (e.status === 'freigegeben') pruefeLive(e.freitag, { versuche: 3 });
-  bewertungsUhrzeiten = starteZeitplan();
+  bewertungsUhrzeiten = starteZeitplan(async () => {
+    try { console.log('[website-bewertungen]', await stelleOnline()); }
+    catch (e) {
+      await melde('Backend: Bewertungen auf der Website nicht aktualisiert', `${e.message}\n\nDie Website zeigt weiter den letzten Stand.\n${PUBLIC_URL}/bewertungen`);
+      throw e;
+    }
+  });
   console.log(`Google-Bewertungen: ${google.verbunden() ? `Abruf um ${bewertungsUhrzeiten.join(' und ')} Uhr` : google.konfiguriert() ? 'noch nicht verbunden' : 'nicht eingerichtet'}`);
   const w = starteWaechter();
   console.log(`Wächter Angebotsseite: täglich ${w.uhrzeit} Uhr, Vorwarnung ${w.vorlauf} Tag(e) vor Ablauf`);

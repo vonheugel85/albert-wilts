@@ -1,6 +1,6 @@
 # Backend: Wochenangebote und Google-Bewertungen
 
-Stand: 2026-12-13 (Wächter auf die Angebotsseite ergänzt. Google hat den API-Zugang freigegeben, beide Standorte sind zugeordnet, der erste Abruf über die API ist gelaufen. Eine Antwort ist über die API noch nicht veröffentlicht worden).
+Stand: 2026-12-27 (Bewertungen gehen täglich automatisch auf die Website, die erste Antwort ist über die API veröffentlicht).
 Entscheidungen und Begründungen. Verfahrensdetails stehen als Kommentar am Code in `backend/` (Kopf jeder Datei).
 
 ## Was es tut
@@ -89,6 +89,14 @@ Statusfolge in `backend/lib/bewertungen.mjs`, der Ton der Antworten im Prompt in
   Antwort steht öffentlich unter dem Namen des Kunden, und der Text der Bewertung
   ist fremde Eingabe: eine Bewertung mit eingebauter Anweisung an das Modell wurde
   im Test ignoriert, die Freigabe von Hand bleibt trotzdem die Sicherung.
+- **Bewertungen kommen einmal täglich automatisch auf die Website** (Manuel,
+  27.12.2026), ohne Freigabe von Hand: Schnitt, Anzahl und neue Bewertungen mit
+  fünf Sternen und Text. Der Weg ist derselbe wie bei den Wochenangeboten, ein
+  Commit nur bei Änderung. Aussagen zu Herkunft und Herstellung stellt die Regel
+  zurück, weil sie auf der eigenen Seite wie eine Aussage des Betriebs wirken.
+  Zeigen und Ausblenden geht im Portal. Regel und Schutz gegen unvollständige
+  Abrufe: `backend/lib/website-bewertungen.mjs`. Vorher lief das von Hand über
+  den Rezension-Downloader (Outscraper), zuletzt am 15.09.2026.
 - **Der Erstabgleich meldet nichts.** Was beim ersten Abruf schon da ist, löst
   weder Mail noch Vorschlag aus. Unbeantwortetes der letzten 60 Tage bleibt
   offen, Älteres wandert abgehakt ins Archiv und lässt sich dort wieder öffnen

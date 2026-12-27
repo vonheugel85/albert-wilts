@@ -1,6 +1,6 @@
 # Offene Punkte
 
-Stand: 2026-11-01, nach dem Livegang. Reine Zustandsliste, altert schnell: beim Abhaken Zeile entfernen, nicht ergänzen.
+Stand: 2026-12-27. Reine Zustandsliste, altert schnell: beim Abhaken Zeile entfernen, nicht ergänzen.
 Entscheidungen und Material liegen bei Manuel beziehungsweise beim Kunden, die Umsetzung folgt auf Ansage.
 
 ## Entscheidungen (Manuel)
@@ -29,7 +29,6 @@ Entscheidungen und Material liegen bei Manuel beziehungsweise beim Kunden, die U
 
 - Einwilligung der Personen im Startseiten-Video und auf den Marktfotos.
 - „über 55 Fruchtpürees" in der Übersichtskarte Säfte, Unterseite ist bereinigt.
-- Bewertungen in `rezensionen.js` stehen auf dem Stand Oktober und werden nicht automatisch nachgeladen.
 
 ## Abgleich mit Fruity Notes am 24.10.2026 (WhatsApp, Mails, Aufgaben seit April)
 
@@ -46,7 +45,6 @@ Quelle: Vorgänge „Website Relaunch" und „Verkaufspartner Website", Aufgaben
 | 14.10. / 15.09. | Andree | Presse: „Wie war das dann mit dem Video?" Seine Videos sollen eingebettet und anklickbar sein. | Beide TV-Einträge offline, keine Videodatei im Repo. Welche Videos gemeint sind, ist unklar. |
 | 14.10. / 23.09. / 17.09. | Andree | Historie: Familie schreibt sie „vernünftig runter", Fotos von Opa, Papa, Oma für den Zeitstrahl. | Zeitstrahl als Kommentar ausgeblendet, wartet auf Text und Fotos. Siehe Tabelle Material oben. |
 | 14.10. | Andree | Ampel „jetzt geöffnet" neben dem Burger-Menü, „ein bisschen Spielerei, aber clever". | Idee, nicht gebaut. |
-| 15.09. | Andree | Bewertungen: nicht dynamisch, daher „gelegentlich manuell aktualisieren" (Hinweis Manuel). | 25 Eintraege in rezensionen.js, Stand Oktober. Der Livegang ist durch, die Aktualisierung steht weiter aus. |
 
 Geprüft und in Ordnung: Wochenmarkt nennt kein Obst und Gemüse, Kikok-Claim steht, Mopro nirgends, USt-IdNr im Impressum, „Frische-Vollsortimenter" an allen Stellen, Elka alle Sorten im 3-Liter-Gebinde, Tomaten ohne Markenname, Nobis nur Ente und Gans mit Wild aus heimischen Forsten getrennt, Heinemann bei geschälter Ware und Schnittware, Leybucht-Kartoffeln, Nature's Pride und Bedford mit Abgrenzung zur Eigenproduktion, Liefergebiet als Karte mit Andrees Ortsliste, ahoi-PDF, Wilts Box mit Bildern beim Klick, Vegan und Allergiker gestrichen, Ponthier nur gekühlt im 1-Kilo-Gebinde.
 

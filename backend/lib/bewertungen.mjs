@@ -70,7 +70,7 @@ export const abgleich = { laeuft: false, letzter: null, ergebnis: null };
 
 // Google haengt an jeden Text eine maschinelle Uebersetzung an und rechnet sie gelegentlich neu.
 // Zum Vergleich zaehlt nur, was die Person selbst geschrieben hat.
-const original = (text) => {
+export const original = (text) => {
   const t = String(text ?? '');
   const o = t.match(/\(Original\)\s*([\s\S]*)$/); // fremdsprachige Fassung: Uebersetzung zuerst, Original danach
   return (o && t.startsWith('(Translated by Google)') ? o[1] : t.split('(Translated by Google)')[0]).replace(/\s+/g, ' ').trim();
@@ -297,6 +297,7 @@ export async function gleicheAb({ anlass = 'Zeitplan' } = {}) {
     abgleich.ergebnis = [...teile, ...fehler.map((f) => `Fehler ${f}`)].join(' · ') || 'Nichts zu tun';
   } finally {
     abgleich.letzter = new Date().toISOString();
+    abgleich.fehler = fehler.length;
     abgleich.anlass = anlass;
     abgleich.laeuft = false;
   }
@@ -366,6 +367,15 @@ export function setzeStatus(profil, id, status) {
   speichereProfil(d);
 }
 
+/** Zeigen oder Ausblenden auf der Website von Hand. Gilt fuer genau diesen Text, siehe website-bewertungen.mjs. */
+export function setzeWebsite(profil, id, zeigen) {
+  const { d, b } = finde(profil, id);
+  if (zeigen && (b.sterne !== 5 || !original(b.text) || b.entfernt)) throw new Error('Auf die Website kommen nur Bewertungen mit fünf Sternen und Text');
+  b.website = { zeigen, text: original(b.text), zeit: new Date().toISOString() };
+  vermerke(b, zeigen ? 'Für die Website freigegeben' : 'Auf der Website ausgeblendet');
+  speichereProfil(d);
+}
+
 // ── Zeitplan ───────────────────────────────────────────────────────────────
 const UHRZEITEN = (process.env.BEWERTUNGEN_UHRZEITEN ?? '8,18').split(',').map(Number).filter((h) => Number.isInteger(h) && h >= 0 && h <= 23).sort((a, b) => a - b);
 const ZEITPLAN = join(ORDNER, 'zeitplan.json');
@@ -377,14 +387,20 @@ export function faelligerTermin(jetzt = new Date(), uhrzeiten = UHRZEITEN) {
   return h === undefined ? null : `${t.year}-${t.month}-${t.day} ${String(h).padStart(2, '0')}`;
 }
 
-export function starteZeitplan() {
+/** @param {() => Promise<void>} [nachErstem] laeuft einmal am Tag nach dem ersten fehlerfreien Abruf */
+export function starteZeitplan(nachErstem) {
   const pruefe = async () => {
     try {
       const termin = faelligerTermin();
       if (!termin || !google.verbunden() || abgleich.laeuft) return;
       if (lies(ZEITPLAN)?.termin === termin) return;
-      schreibe(ZEITPLAN, { termin }); // vor dem Lauf: ein Fehler soll nicht jede Minute neu anlaufen
+      schreibe(ZEITPLAN, { ...lies(ZEITPLAN), termin }); // vor dem Lauf: ein Fehler soll nicht jede Minute neu anlaufen
       await gleicheAb({ anlass: `Zeitplan ${termin} Uhr` });
+      const tag = termin.slice(0, 10);
+      if (nachErstem && !abgleich.fehler && lies(ZEITPLAN)?.website !== tag) {
+        await nachErstem();
+        schreibe(ZEITPLAN, { ...lies(ZEITPLAN), website: tag });
+      }
     } catch (e) { console.error('[bewertungen] Zeitplan', e); }
   };
   setTimeout(pruefe, 20_000);

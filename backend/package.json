@@ -11,6 +11,7 @@
     "auslesen": "node angebote-auslesen.mjs",
     "test:pruefen": "node test/pruefen-referenz.mjs",
     "test:bewertungen": "node test/bewertungen.mjs",
+    "test:website": "node test/website-bewertungen.mjs",
     "test:waechter": "node test/waechter.mjs",
     "test:weihnachten": "node test/weihnachten.mjs",
     "test:zubereitung": "node test/zubereitung.mjs",
