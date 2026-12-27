@@ -104,9 +104,15 @@
   },
   "box": {
     "rating": 4.8,
-    "count": 19,
+    "count": 21,
     "stand": "2026-12-27",
     "bewertungen": [
+      {
+        "text": "Als Radreisende waren wir sehr glücklich, uns hier am langen Feiertagswochenende mit ein paar Lebensmitteln versorgen zu können: Eier, Milch, Käse - und Salz, wie toll! Auch Kartoffeln, Fleisch oder Grillkohle gibt's und auch an vegetarisch oder vegan lebende Menschen ist gedacht. Die Handhabung ist gut verständlich und einfach. Besonders großes Dankeschön, dass man die Musik pausieren kann. Und selbst wenn man erstmal keinen Bon zieht, kommt man aus dem Lädchen raus, stellten wir erfreut fest. Wenn ich einen Wunsch äußern darf: zusätzlich (loser) Früchte- und/oder Kräutertee wäre fabelhaft.",
+        "name": "Wibke L.",
+        "rating": 5,
+        "datum": "2026-12-27"
+      },
       {
         "text": "Überragend! Top Angebote, faire Preise und rundum unkomplizierte Abwicklung. Sehr empfehlenswert!",
         "name": "A. B.",
