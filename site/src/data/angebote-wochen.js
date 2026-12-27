@@ -6,62 +6,96 @@
 export const wochen = [
   {
     zeitraum: {
-      von: "2026-12-22",
-      bis: "2026-12-24",
-      label: "Gültig vom 22. bis 24. Dezember 2026"
+      von: "2027-01-05",
+      bis: "2027-01-09",
+      label: "Gültig vom 5. bis 9. Januar 2027"
     },
-    orteDetail: {
-      markt: "Wochenmärkte diese Woche: Dienstag in Emden, Mittwoch auf Norderney, Donnerstag bis 12 Uhr in Emden"
+    mittagsgericht: {
+      id: "mittagsgericht",
+      badge: "Mittagsgericht am Freitag",
+      titel: "Halbes gebratenes Hähnchen",
+      beschreibung: "Ein halbes gebratenes Hähnchen, am Freitag im Ladenverkauf.",
+      preis: "3,90 €",
+      einheit: "pro Stück",
+      orte: [
+        "laden"
+      ],
+      detail: "Ein halbes gebratenes Hähnchen als Mittagsgericht. Am Freitag im Ladenverkauf erhältlich.",
+      hinweis: "Tipp für die Mittagspause: am besten vorbestellen unter 04934 91060."
     },
     angebote: [
       {
-        id: "haehnchenbrustfilet",
+        id: "haehnchen-balipfanne",
         kategorie: "Geflügel",
-        titel: "Frisches Hähnchenbrustfilet",
-        beschreibung: "Zart und saftig.",
-        preis: "10,90 €",
+        titel: "Frische Hähnchen-Balipfanne",
+        beschreibung: "Zartes Hähnchenbrustfilet mit Lauchzwiebeln und Paprika, fertig gewürzt.",
+        preis: "11,90 €",
         einheit: "pro kg",
         orte: [
-          "markt"
+          "laden"
         ],
-        detail: "Zartes und saftiges Hähnchenbrustfilet. Auf den Wochenmärkten erhältlich."
+        detail: "Zartes Hähnchenbrustfilet mit Lauchzwiebeln und Paprika, fertig gewürzt. Am Freitag im Ladenverkauf erhältlich."
       },
       {
-        id: "gefluegel-wiener",
-        kategorie: "Feinkost",
-        titel: "Geflügel-Wiener Würstchen",
-        beschreibung: "100 % Geflügelfleisch, mild geräuchert.",
-        preis: "6,50 €",
-        einheit: "pro 5 Stück",
+        id: "entenkeulen",
+        kategorie: "Geflügel",
+        titel: "Frische Entenkeulen",
+        beschreibung: "Frische Oldenburger Entenkeulen, vier Stück im Angebot.",
+        preis: "12,00 €",
+        einheit: "je 4 Stück",
         orte: [
-          "markt"
+          "laden"
         ],
-        detail: "Wiener Würstchen aus 100 % Geflügelfleisch, mild geräuchert. Auf den Wochenmärkten erhältlich."
+        detail: "Frische Oldenburger Entenkeulen. Vier Stück zusammen im Ladenverkauf am Freitag."
       },
       {
-        id: "gefluegelsalat",
-        kategorie: "Feinkost",
-        titel: "Geflügelsalat",
-        beschreibung: "Klassisch mit Salatmayonnaise, Ananas, Spargel und Mandarinen.",
-        preis: "1,49 €",
-        einheit: "pro 100 g",
+        id: "schweinegeschnetzeltes",
+        kategorie: "Schwein",
+        titel: "Frisches Schweinegeschnetzeltes",
+        beschreibung: "Schweinegeschnetzeltes nach Gyros-Art, fertig gewürzt.",
+        preis: "8,95 €",
+        einheit: "pro kg",
         orte: [
-          "markt"
+          "laden"
         ],
-        detail: "Geflügelsalat, klassisch mit Salatmayonnaise, Ananas, Spargel und Mandarinen. Auf den Wochenmärkten erhältlich."
+        detail: "Frisches Schweinegeschnetzeltes, fertig gewürzt nach Gyros-Art. Am Freitag im Ladenverkauf erhältlich."
+      },
+      {
+        id: "kartoffeln-cilena",
+        kategorie: "Kartoffeln",
+        titel: "Kartoffeln Cilena",
+        beschreibung: "Festkochend, Herkunft Deutschland.",
+        preis: "4,99 €",
+        einheit: "je 4 kg",
+        orte: [
+          "laden"
+        ],
+        detail: "Festkochende Kartoffeln der Sorte Cilena aus Deutschland. Im Gebinde zu vier Kilogramm im Ladenverkauf."
+      },
+      {
+        id: "klei-kartoffeln-glorietta",
+        kategorie: "Kartoffeln",
+        titel: "Klei-Kartoffeln Glorietta",
+        beschreibung: "Festkochend, Herkunft Deutschland.",
+        preis: "7,95 €",
+        einheit: "je 5 kg",
+        orte: [
+          "laden"
+        ],
+        detail: "Festkochende Klei-Kartoffeln der Sorte Glorietta aus Deutschland. Im Gebinde zu fünf Kilogramm im Ladenverkauf."
       },
       {
         id: "haehnchenkeulen",
         kategorie: "Jede Woche für Sie",
         titel: "Frische Hähnchenkeulen",
-        beschreibung: "Frische Hähnchenkeulen, einzeln erhältlich.",
+        beschreibung: "Frische Hähnchenkeulen zum Stückpreis.",
         preis: "1,50 €",
         einheit: "pro Stück",
         orte: [
-          "markt"
+          "laden"
         ],
-        dauerhaft: true,
-        detail: "Frische Hähnchenkeulen, einzeln erhältlich. Auf den Wochenmärkten erhältlich."
+        detail: "Frische Hähnchenkeulen, die Sie einzeln kaufen können. Ein Standardangebot, das jede Woche gilt.",
+        dauerhaft: true
       }
     ]
   }
