@@ -26,6 +26,7 @@ await fall('Regel: Herkunft, Herstellung und Links werden zurückgestellt', () =
     const s = websiteStand(b('a', { text: t }));
     assert.equal(s.zeigen, false, t);
     assert.match(s.grund, /zurückgestellt/);
+    assert.equal(t.includes(s.wartet) && s.wartet.length > 2, true, `${t}: ${s.wartet}`);
   }
 });
 await fall('Namen: Vorname plus Initiale', () => {
@@ -68,6 +69,11 @@ await fall('Portalseite: Knopf passend zum Stand, nichts bei Bewertungen, die ni
   assert.match(seite, /bewertungen\/wilts\/ja\/ausblenden/);
   assert.match(seite, /bewertungen\/wilts\/halt\/zeigen/);
   assert.doesNotMatch(seite, /wilts\/vier\/(zeigen|ausblenden)/);
+  // Offenes steht vor jedem zugeklappten Bereich, sonst findet es niemand
+  assert.equal(seite.indexOf('wilts/halt/zeigen') < seite.indexOf('<details'), true);
+  assert.match(seite, /Im Text steht „Hofladen“/);
+  setzeWebsite('wilts', 'halt', false);
+  assert.doesNotMatch(bewertungenSeite({ abgleich: {}, uhrzeiten: [8], publicUrl: 'x' }), /Im Text steht/);
 });
 // Ohne zugeordnete Standorte holt der Abruf nichts, der Zeitplan laeuft trotzdem durch
 await fall('Zeitplan: einmal am Tag nach dem Abruf, nach einem Fehler beim nächsten Termin erneut', async () => {

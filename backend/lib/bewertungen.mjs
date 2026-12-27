@@ -26,6 +26,7 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import * as google from './google.mjs';
+import { websiteStand } from './website-bewertungen.mjs';
 import { schlageAntwortVor, pruefeAntwort, PROFILE } from './antwort.mjs';
 import { melde } from './melden.mjs';
 
@@ -59,10 +60,6 @@ function finde(profil, id) {
   const b = d?.bewertungen.find((x) => x.id === id);
   if (!b) throw new Error('Bewertung nicht gefunden');
   return { d, b };
-}
-
-export function offeneAnzahl() {
-  return PROFIL_IDS.reduce((n, p) => n + (ladeProfil(p)?.bewertungen.filter((b) => b.status === 'offen' && !b.entfernt).length ?? 0), 0);
 }
 
 // ── Abgleich ───────────────────────────────────────────────────────────────
@@ -240,6 +237,11 @@ export function importiereDashboard(roh) {
   return fertig.map((d) => `${PROFILE[d.profil].kurz}: ${anzahlText(d.bewertungen.length)}, ${d.bewertungen.filter((b) => b.status === 'offen').length} offen`).join(' · ');
 }
 
+const websiteSatz = (b) => {
+  const w = websiteStand(b);
+  if (w.wartet) return [`Website: Bitte im Portal entscheiden, ob sie gezeigt wird (im Text steht „${w.wartet}“).`, ''];
+  return w.zeigen ? ['Website: erscheint mit dem täglichen Abgleich von allein.', ''] : [];
+};
 const anzahlText = (n) => `${n} ${n === 1 ? 'Bewertung' : 'Bewertungen'}`;
 const sterne = (n) => (n ? `${n} ${n === 1 ? 'Stern' : 'Sterne'}` : 'ohne Sterne');
 
@@ -289,9 +291,10 @@ export async function gleicheAb({ anlass = 'Zeitplan' } = {}) {
         '',
         b.vorschlag ? `Antwortvorschlag:\n${b.vorschlag.text}${b.vorschlag.hinweis ? `\n\nHinweis: ${b.vorschlag.hinweis}` : ''}` : 'Kein Antwortvorschlag, bitte im Portal anfordern.',
         '',
+        ...websiteSatz(b),
         `${PUBLIC_URL}/bewertungen#b-${b.id}`,
       ].join('\n')).join('\n\n────────\n\n');
-      await melde(betreff, `${text}\n\nVeröffentlicht wird nichts von allein: erst nach Freigabe im Portal.`);
+      await melde(betreff, `${text}\n\nAntworten gehen erst nach deinem Klick im Portal zu Google.`);
     }
     if (fehler.length) await melde('Backend: Abgleich der Google-Bewertungen gescheitert', `${fehler.join('\n')}\n\n${PUBLIC_URL}/bewertungen`);
     abgleich.ergebnis = [...teile, ...fehler.map((f) => `Fehler ${f}`)].join(' · ') || 'Nichts zu tun';

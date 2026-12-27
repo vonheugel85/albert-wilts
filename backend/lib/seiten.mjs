@@ -1,7 +1,7 @@
 // HTML-Seiten des Backends. Bewusst schlicht: ein Nutzer, wenige Seiten, kein Build-Schritt.
 import { ladeEntwurf } from './speicher.mjs';
 import { planeGrafiken, stand } from './social.mjs';
-import { offeneAnzahl } from './bewertungen.mjs';
+import { zuTunAnzahl } from './website-bewertungen.mjs';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -86,7 +86,7 @@ details summary{cursor:pointer;color:var(--gruen)}
 
 /** bereich: 'angebote' oder 'bewertungen', markiert den Reiter im Kopf. */
 export function rahmen(titel, inhalt, bereich = 'angebote') {
-  const offen = offeneAnzahl();
+  const offen = zuTunAnzahl();
   return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#4F7146">
 <title>${esc(titel)} · Albert Wilts Backend</title><style>${STIL}</style></head><body>

@@ -48,7 +48,8 @@ const BEDENKEN = [
   [/https?:|www\.|\S@\S|\d{5,}/i, 'Link oder Kontaktdaten'],
 ];
 
-/** @returns {{zeigen: boolean, grund: string}} grund ist leer, wenn die Bewertung nicht infrage kommt */
+/** @returns {{zeigen: boolean, grund: string, wartet?: string}} grund ist leer, wenn die Bewertung nicht infrage
+ * kommt. wartet ist die beanstandete Stelle, wenn Manuel entscheiden soll. */
 export function websiteStand(b) {
   const text = original(b.text);
   if (b.entfernt || b.sterne !== 5 || !text) return { zeigen: false, grund: '' };
@@ -56,8 +57,20 @@ export function websiteStand(b) {
   const stand = String(b.geaendert ?? b.erstellt ?? '').slice(0, 10);
   if (stand <= SEIT) return VON_HAND.has(b.id) ? { zeigen: true, grund: 'Auswahl vom 15.09.2026' } : { zeigen: false, grund: 'vor dem 15.09.2026, nicht ausgewählt' };
   if (text.length < 15 || text.length > 600) return { zeigen: false, grund: 'zu kurz oder zu lang' };
-  const b2 = BEDENKEN.find(([re]) => re.test(text));
-  return b2 ? { zeigen: false, grund: `zurückgestellt: ${b2[1]}` } : { zeigen: true, grund: 'automatisch' };
+  for (const [re, was] of BEDENKEN) {
+    const m = re.exec(text);
+    if (!m) continue;
+    // Das ganze Wort zeigen, nicht nur den Treffer ("regionale" statt "regional")
+    const von = text.slice(0, m.index).search(/\S*$/), bis = m.index + m[0].length;
+    const wartet = text.slice(von, bis) + /^[\wäöüß]*/i.exec(text.slice(bis))[0];
+    return { zeigen: false, grund: `zurückgestellt: ${was}`, wartet };
+  }
+  return { zeigen: true, grund: 'automatisch' };
+}
+
+/** Zahl am Reiter: unbeantwortete Bewertungen und offene Entscheidungen fuer die Website */
+export function zuTunAnzahl() {
+  return PROFIL_IDS.reduce((n, p) => n + (ladeProfil(p)?.bewertungen.filter((b) => !b.entfernt && (b.status === 'offen' || websiteStand(b).wartet)).length ?? 0), 0);
 }
 
 /** Vorname plus Initiale des Nachnamens. Ein einzelnes Wort und "Der ..." bleiben, wie sie sind. */

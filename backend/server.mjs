@@ -263,8 +263,8 @@ const server = http.createServer(async (req, res) => {
         case 'oeffnen': setzeStatus(profil, id, 'offen'); return zurueck('Wieder geöffnet');
         case 'zeigen': case 'ausblenden': {
           setzeWebsite(profil, id, aktion === 'zeigen');
-          try { return zurueck(`${await stelleOnline()}. Der Neubau dauert ein paar Minuten.`); }
-          catch (e) { return zurueck(`Gemerkt, aber nicht online gestellt: ${e.message}`); }
+          try { return weiter(res, '/bewertungen', `${aktion === 'zeigen' ? 'Wird auf der Website gezeigt' : 'Wird auf der Website nicht gezeigt'}. ${await stelleOnline()}. Eine Änderung ist nach ein paar Minuten online.`); }
+          catch (e) { return weiter(res, '/bewertungen', `Gemerkt, aber nicht online gestellt: ${e.message}`); }
         }
       }
     }
