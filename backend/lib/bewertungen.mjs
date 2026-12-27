@@ -68,6 +68,20 @@ export function offeneAnzahl() {
 // ── Abgleich ───────────────────────────────────────────────────────────────
 export const abgleich = { laeuft: false, letzter: null, ergebnis: null };
 
+// Google haengt an jeden Text eine maschinelle Uebersetzung an und rechnet sie gelegentlich neu.
+// Zum Vergleich zaehlt nur, was die Person selbst geschrieben hat.
+const original = (text) => {
+  const t = String(text ?? '');
+  const o = t.match(/\(Original\)\s*([\s\S]*)$/); // fremdsprachige Fassung: Uebersetzung zuerst, Original danach
+  return (o && t.startsWith('(Translated by Google)') ? o[1] : t.split('(Translated by Google)')[0]).replace(/\s+/g, ' ').trim();
+};
+
+/** Hat die Person ihre Bewertung geaendert? Bleibt Googles Aenderungszeit gleich, war sie es nicht,
+ * egal was sich am gelieferten Text getan hat (27.12.2026: eine Bewertung von 2020 galt als geaendert). */
+const vonPersonGeaendert = (b, r) => (b.text !== r.text || b.sterne !== r.sterne)
+  && !(b.geaendert && b.geaendert === r.geaendert)
+  && (original(b.text) !== original(r.text) || b.sterne !== r.sterne);
+
 /** Vergleicht eine frisch geholte Liste mit der Ablage. Reine Funktion, damit sie ohne Google testbar ist.
  * @returns {{daten: object, neue: object[], geaenderte: object[]}} */
 export function fuehreZusammen(alt, profil, standort, g, jetzt = new Date().toISOString()) {
@@ -98,7 +112,7 @@ export function fuehreZusammen(alt, profil, standort, g, jetzt = new Date().toIS
       liste.push(eintrag);
       continue;
     }
-    const inhaltNeu = b.text !== r.text || b.sterne !== r.sterne;
+    const inhaltNeu = vonPersonGeaendert(b, r);
     const antwortDanach = r.antwort?.zeit && r.geaendert && r.antwort.zeit >= r.geaendert;
     const eintrag = { ...b, ...r, entfernt: false };
     if (inhaltNeu && !antwortDanach) {

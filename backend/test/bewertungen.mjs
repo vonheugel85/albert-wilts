@@ -54,6 +54,23 @@ fall('Geänderter Text nach der Antwort öffnet die Bewertung wieder', () => {
   assert.deepEqual(e.geaenderte.map((b) => b.id), ['b']);
   assert.equal(e.daten.bewertungen.find((b) => b.id === 'b').status, 'offen');
 });
+fall('Neu berechnete Übersetzung von Google gilt nicht als Änderung, ein geänderter Originaltext schon', () => {
+  const de = (o, u) => `${o}\n\n(Translated by Google)\n${u}`, en = (u, o) => `(Translated by Google) ${u}\n\n(Original)\n${o}`;
+  const lauf = (vorher, nachher, extra = {}) => {
+    const alt = fuehreZusammen(null, 'wilts', ORT, g([r('a', { text: vorher })]), JETZT).daten;
+    alt.bewertungen[0].status = 'erledigt';
+    const e = fuehreZusammen(alt, 'wilts', ORT, g([r('a', { text: nachher, ...extra })]), JETZT);
+    return [e.geaenderte.length, e.daten.bewertungen[0].status, e.daten.bewertungen[0].text === nachher];
+  };
+  const spaeter = { geaendert: '2026-12-06T10:00:00Z' };
+  assert.deepEqual(lauf(de('Gut.', 'Good.'), de('Gut.', 'Nice.')), [0, 'erledigt', true]);
+  assert.deepEqual(lauf(de('Gut.', 'Good.'), de('Gut.', 'Nice.'), spaeter), [0, 'erledigt', true]);
+  assert.deepEqual(lauf('Gut.', de('Gut.', 'Good.'), spaeter), [0, 'erledigt', true]);
+  assert.deepEqual(lauf(en('Gut.', 'Good.'), en('Prima.', 'Good.'), spaeter), [0, 'erledigt', true]);
+  assert.deepEqual(lauf(de('Gut.', 'Good.'), de('Schlecht.', 'Bad.'), spaeter), [1, 'offen', true]);
+  assert.deepEqual(lauf(en('Gut.', 'Good.'), en('Schlecht.', 'Bad.'), spaeter), [1, 'offen', true]);
+  assert.deepEqual(lauf('Gut.', 'Gut.', { ...spaeter, sterne: 1 }), [1, 'offen', true]);
+});
 fall('Antwort von außerhalb des Portals schließt die Bewertung', () => {
   const e = fuehreZusammen(basis, 'wilts', ORT, g([r('a', { antwort: antwort('2026-12-07T10:00:00Z') }), basis.bewertungen.find((b) => b.id === 'b')]));
   assert.equal(e.daten.bewertungen.find((b) => b.id === 'a').status, 'beantwortet');
