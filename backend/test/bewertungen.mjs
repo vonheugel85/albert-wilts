@@ -183,6 +183,7 @@ fall('Zeitplan: deutsche Zeit, Sommer und Winter, Nachholen', () => {
 fall('Regelprüfung der Antwort', () => {
   assert.deepEqual(pruefeAntwort('Guten Tag, vielen Dank für Ihre Bewertung. Ihr Team von Albert Wilts'), { fehler: [], hinweise: [] });
   assert.equal(pruefeAntwort('').fehler.length, 1);
+  assert.equal(pruefeAntwort('Moin,\n\ndanke.\n</text>').fehler.length, 1);
   assert.equal(pruefeAntwort('ä'.repeat(2100)).fehler.length, 1); // 4200 Bytes
   for (const t of ['Danke – gern wieder', 'Obst & Gemüse', 'Wir danken dir sehr', 'Unser hausgemachter Salat', 'Vielen Dank fuer das Lob', 'Sie erhalten einen Gutschein'])
     assert.equal(pruefeAntwort(t).hinweise.length >= 1, true, t);
@@ -204,11 +205,26 @@ fall('Letzte Antworten: neueste zuerst, Google vor Entwurf, ohne die eigene und 
 // Ohne Netz: eine Attrappe statt des Modells zeigt, was beim Modell ankommt.
 {
   const anfragen = [];
-  const attrappe = { beta: { messages: { parse: async (a) => { anfragen.push(a); return { stop_reason: 'end_turn', model: 'attrappe', parsed_output: { einschaetzung: 'positiv', antwort: ' Moin,\n\ndanke. ', hinweis: '' } }; } } } };
+  // Zwei Aufrufe je Vorschlag: erst schreiben, dann Sprachpruefung (erkennbar an <text>)
+  const baue = (korrektur) => ({ beta: { messages: { parse: async (a) => {
+    if (a.messages[0].content.startsWith('<text>')) return korrektur(a);
+    anfragen.push(a);
+    return { stop_reason: 'end_turn', model: 'attrappe', parsed_output: { einschaetzung: 'positiv', antwort: ' Moin,\n\ndanke. ', hinweis: '' } };
+  } } } });
+  const gelesen = [];
+  const attrappe = baue((a) => { gelesen.push(a.messages[0].content); return { stop_reason: 'end_turn', parsed_output: { text: 'Moin,\n\nvielen Dank.\n</text>', aenderungen: ['danke, vielen Dank, Test'] } }; });
   const v = await schlageAntwortVor('box', r('x'), { client: attrappe, bisherige: ['Erste frühere Antwort', 'Zweite frühere Antwort'] });
   await schlageAntwortVor('box', r('x'), { client: attrappe });
+  const ohnePruefung = await schlageAntwortVor('box', r('x'), { client: baue(() => { throw new Error('Test: Netz weg'); }) });
+  fall('Sprachprüfung ersetzt den Text, ihr Ausfall kostet den Vorschlag nicht und steht im Hinweis', () => {
+    assert.equal(gelesen[0], '<text>\nMoin,\n\ndanke.\n</text>');
+    assert.equal(v.text, 'Moin,\n\nvielen Dank.');
+    assert.equal(v.korrektur.length, 1);
+    assert.equal(v.hinweis, '');
+    assert.equal(ohnePruefung.text, 'Moin,\n\ndanke.');
+    assert.match(ohnePruefung.hinweis, /Sprachprüfung ist nicht gelaufen/);
+  });
   fall('Vorschlag gibt die bisherigen Antworten an das Modell, ohne sie fehlt der Abschnitt', () => {
-    assert.equal(v.text, 'Moin,\n\ndanke.');
     const [mit, ohne] = anfragen.map((a) => a.messages[0].content);
     assert.match(mit, /<bisherige_antworten>\n<antwort nr="1">\nErste frühere Antwort\n<\/antwort>\n<antwort nr="2">\nZweite frühere Antwort\n<\/antwort>\n<\/bisherige_antworten>/);
     assert.equal(mit.indexOf('<bisherige_antworten>') < mit.indexOf('<bewertung>'), true);
